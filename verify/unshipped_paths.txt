@@ -1,5 +1,5 @@
 # Origin paths that shipped text cites but this repository does not ship. One path per line, a tab, a reason class.
-# Paths only, no content. Produced by the maintainer's path census against the origin (local-transcript-maker @ 0e3728c, 2026-11-22; amended for e473403, 2026-11-23).
+# Paths only, no content. Produced by the maintainer's path census against the origin (local-transcript-maker @ 0e3728c, 2026-11-22; amended for e473403, 2026-11-23; re-run for bf469ec, 2026-12-04, one path added).
 # Reason classes:
 #   measured-evidence  a measurement of the author's real recordings (other people's speech), or a script that produced one;
 #                      the code comments cite it as the source of a constant; tests that need it are not collected here

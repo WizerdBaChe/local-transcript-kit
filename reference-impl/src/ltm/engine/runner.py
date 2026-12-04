@@ -452,8 +452,10 @@ CODEC_DECODE_SLACK = 0.3
 
 def vad_ceiling(duration: float, decoded: Optional[float]) -> float:
     """The most audio VAD can have kept: what the engine decoded, never more than
-    `CODEC_DECODE_SLACK` past the probed container, never less than the probe."""
-    if decoded is None or decoded <= duration:
+    `CODEC_DECODE_SLACK` past the probed container, never less than the probe.
+    Written as `not decoded > duration` so a NaN (which `json.loads` accepts) falls
+    back to the probe instead of making the ceiling NaN and the check always pass."""
+    if decoded is None or not decoded > duration:
         return duration
     return duration + min(decoded - duration, CODEC_DECODE_SLACK)
 
@@ -484,11 +486,13 @@ def check_vad(result: EngineResult, duration: Optional[float],
     assert result.vad_kept is not None
     ceiling = vad_ceiling(duration, decoded)
     if result.vad_kept > ceiling + VAD_KEPT_RESOLUTION:
+        detail = {"vad_kept": result.vad_kept, "duration": duration,
+                  "ceiling": round(ceiling, 3),
+                  "excess": round(result.vad_kept - duration, 2)}
+        if decoded is not None:          # `detail` holds numbers only
+            detail["decoded"] = decoded
         raise EngineError(EngineFailure(
-            code="vad-kept-impossible", phase="decode",
-            detail={"vad_kept": result.vad_kept, "duration": duration,
-                    "decoded": decoded, "ceiling": round(ceiling, 3),
-                    "excess": round(result.vad_kept - duration, 2)}))
+            code="vad-kept-impossible", phase="decode", detail=detail))
 
 
 # --- normalisation -------------------------------------------------------

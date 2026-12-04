@@ -2,16 +2,18 @@
 
 ## v1.1.1 — 2026-12-04
 
-Re-cut from the origin `local-transcript-maker` at commit `d412a73` (the code change is `31c1c91`).
+Re-cut from the origin `local-transcript-maker` at commit `bf469ec` (the code changes are `31c1c91` and `bf469ec`).
 
 - Fix: `decode` with VAD on (the default) failed as `engine-failed: vad-kept-impossible` on an AAC-in-MP4 file
   whose audio never pauses (speech or music to the end), which covers most phone videos. AAC decodes past the
   container's duration (the edit list trims codec priming that the engine keeps): measured on a 19.84 s MP4,
   ffprobe 19.842993 s, decoded 19.876 s (+33 ms); the same audio as WAV differed by 0.01 ms. The VAD check now
   bounds `vad_kept` by the engine's own decoded length (`info.duration`), at most `CODEC_DECODE_SLACK` = 0.3 s past
-  the probed container, so an engine claiming 10 s of audio that is not there still fails. The failure detail
-  gains `decoded` and `ceiling`. Workaround on v1.1.0: `--no-vad`, or convert to WAV first.
-- New test `test_vad_kept_may_reach_the_engines_own_decoded_length` (fails on v1.1.0, passes here).
+  the probed container, so an engine claiming 10 s of audio that is not there still fails, and so does a decoded
+  length that is not a number (NaN falls back to the probe). The failure detail gains `ceiling`, and `decoded`
+  when the engine reported one. Workaround on v1.1.0: `--no-vad`, or convert to WAV first.
+- New tests `test_vad_kept_may_reach_the_engines_own_decoded_length` (fails on v1.1.0, passes here) and
+  `test_vad_ceiling_ignores_a_decoded_length_that_is_not_a_number`.
 - Not changed: the `--json` refusal still carries only `code` and `subject` (the failure detail is not in it).
 
 ## v1.1.0 — 2026-11-23

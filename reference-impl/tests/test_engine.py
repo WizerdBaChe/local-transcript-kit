@@ -810,6 +810,31 @@ def test_vad_kept_may_reach_the_engines_own_decoded_length(
     assert e.value.failure.detail["decoded"] == 13.0
 
 
+def test_vad_ceiling_ignores_a_decoded_length_that_is_not_a_number(
+        audio, weights, tmp_path):
+    """The relaxation never turns the check off (release review 2026-12-04).
+
+    `json.loads` accepts `NaN`. With `decoded` = NaN, `min(nan - duration, slack)` is
+    NaN, the ceiling becomes NaN, and `vad_kept > NaN` is False for every value, so
+    E-2's 10 s claim would pass. A length that is not greater than the probe -- NaN
+    included -- must fall back to the probe. Also: an absent decoded length is left
+    out of the failure detail rather than stored as None (`detail` is numbers only).
+    """
+    assert runner.vad_ceiling(3.0, float("nan")) == 3.0
+    with pytest.raises(runner.EngineError) as e:
+        drive(request_for("stdout", audio, weights, tmp_path),
+              stub={"segments": 2, "gap": 0.05, "vad_enabled": True,
+                    "engine_duration": float("nan"), "vad_kept": 13.0})
+    assert e.value.failure.code == "vad-kept-impossible"
+
+    with pytest.raises(runner.EngineError) as e:
+        drive(request_for("stdout", audio, weights, tmp_path),
+              stub={"segments": 2, "gap": 0.05, "vad_enabled": True,
+                    "engine_duration": None, "vad_kept": 13.0})
+    assert "decoded" not in e.value.failure.detail
+    assert all(isinstance(v, float) for v in e.value.failure.detail.values())
+
+
 # --- §5.5.1: the language-slot pass, on the wire ------------------------
 
 def test_the_audio_side_arrives_in_order_with_the_engines_own_codes(

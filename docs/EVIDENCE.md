@@ -5,8 +5,8 @@
 | What | Result | Record |
 |---|---|---|
 | Acceptance controls | 6/6 pass | `verify/controls_run.txt` |
-| Shipped test suite (in the controls' scratch copy) | 519 passed, 5 skipped, 0 failed; 12 modules not collected (records not shipped) | `verify/controls_run.txt` K1 |
-| Same suite at the origin (commit `31c1c91`, the code of `d412a73`), with every record present | 821 passed | origin run 2026-12-04 before the cut (not re-runnable here) |
+| Shipped test suite (in the controls' scratch copy) | 520 passed, 5 skipped, 0 failed; 12 modules not collected (records not shipped) | `verify/controls_run.txt` K1 |
+| Same suite at the origin (commit `bf469ec`), with every record present | 822 passed | origin run 2026-12-04 before the cut (not re-runnable here) |
 | v1.1.1 VAD fix, measured on a 19.84 s synthetic MP4 (AAC; three colour cards, Windows TTS narration to the end) | ffprobe 19.842993 s; faster-whisper 1.2.1 decoded 318,021 samples = 19.876 s; VAD kept one span of all of it (+33.32 ms over the container); the same audio as WAV: 19.843 s, +0.01 ms. v1.1.0 failed `decode` twice with `vad-kept-impossible`; v1.1.1 decoded it with VAD on (4 cues) | origin run 2026-12-04, not shipped (test file and clip are the author's); the stub test `test_vad_kept_may_reach_the_engines_own_decoded_length` pins the numbers |
 | Fresh clone under an empty home | see file | `verify/fresh_clone_run.txt` |
 | Demo decode: the author's own narration, 17 min 16 s | 483 sentences, one language stretch (zh, agreement 1.000), 0 findings without a lexicon; about 104 s from intake to the first revision on the author's GPU, model load included (the record's `created_at` stamps 09:29:50 and 09:31:34; no separate decode timer is recorded) | `docs/assets/demo/desk/校讀/narration-6c80e41d/` |
@@ -37,6 +37,7 @@ costs) are cited by the shipped `reference-impl/README.md` and code comments; th
 | LLM correction runs only after the user says yes, each time | the calling agent (`reference-impl/src/ltm/AGENTS.md` §9a); ltm itself makes no LLM call | process only |
 | Do not accept glossary replacements without the user | `AGENTS.md` adaptation rules | process only |
 | Do not install media-fetch-read-kit unasked | `AGENTS.md`, `reference-impl/skill/SKILL.md` | process only |
+| VAD may keep at most what the engine decoded, never more than 0.3 s past the probed file; a 10 s overclaim, or a decoded length that is not a number, still fails (v1.1.1) | `reference-impl/src/ltm/engine/runner.py:450` `CODEC_DECODE_SLACK`, `:453` `vad_ceiling`, `:488` the comparison; `reference-impl/tests/test_engine.py:768` (measured AAC case, fails on v1.1.0), `:813` (NaN and absent decoded length) | code, rung 0 (examples) |
 | A finding needs two independent signals (except a 5-fold repeat) | `reference-impl/src/ltm/detect/` (thresholds.py, candidates.py); calibration tests are among the modules not collected here | code; its calibration is not re-checked in this pack |
 
 ## Not claimed

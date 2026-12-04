@@ -29,7 +29,7 @@
 - **Threat model:** the gates catch a careless change (a network import, a free-text response field, a face that
   bypasses the verbs), not an adversary. One user on one machine.
 - **What was run:** Windows 11, Python 3.12.7, pytest 9.1.1. `verify/controls_run.txt`: 6/6 controls; the shipped
-  suite 519 passed, 5 skipped, 12 modules not collected because they need records that are not shipped (measured
+  suite 520 passed, 5 skipped, 12 modules not collected because they need records that are not shipped (measured
   real recordings, the full build spec). The speech engine was NOT run by the controls; the demo run in
   `docs/assets/demo/desk/` was decoded once on the author's machine (GPU).
 - **Network and side effects of the controls:** none on the network; they copy `reference-impl/` into a scratch

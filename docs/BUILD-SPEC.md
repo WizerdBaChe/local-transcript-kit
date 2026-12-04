@@ -4,7 +4,7 @@ Machine-read. The human overview is `../README.md`; the builder guide is `DEVELO
 
 ## 1. What this pack is
 
-A share pack of `ltm` (origin project `local-transcript-maker`, commit `e473403`; v1.0.0 was cut at `0e3728c`), a standard-library Python
+A share pack of `ltm` (origin project `local-transcript-maker`, commit `bf469ec`; v1.1.0 was cut at `e473403`, v1.0.0 at `0e3728c`), a standard-library Python
 CLI plus local review page that transcribes a recording with faster-whisper in a separate interpreter and marks
 the transcript spans that should not be trusted. The pack adds acceptance controls, an engine setup script, the
 optional media-fetch-read-kit recipe, and README pictures rebuilt from a real run.
