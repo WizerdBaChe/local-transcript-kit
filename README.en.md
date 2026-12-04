@@ -47,7 +47,7 @@ The glossary that produced it: `docs/assets/demo/lexicon-campus-systems.json` (1
 ### Hand it to your agent
 
 ```text
-Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.0 (pin v1.1.0, not main) and follow it:
+Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.1 (pin v1.1.1, not main) and follow it:
 1. run verify/run_controls.py and compare it with verify/controls_run.txt, then tell me;
 2. tell me what the speech engine will download and where, and wait for my yes before setup-runtime.ps1;
 3. then set up ltm and show me `ltm agent register --dry-run`.
@@ -109,7 +109,12 @@ flowchart LR
 
 </details>
 
-## What's new (v1.1.0)
+## What's new (v1.1.1)
+
+- **Fix: phone videos failed to transcribe.** An MP4 (AAC audio) whose sound never pauses (speech or music to the end) made v1.1.0 fail with `engine-failed: vad-kept-impossible` under the default settings. AAC decodes slightly past the length the file states (33 ms on a measured 19.84 s clip), and the check read that as "VAD kept more audio than exists". The ceiling is now the engine's own decoded length, at most 0.3 s past the file; an absurd number (10 s too long) still fails. Workaround on v1.1.0: `--no-vad`, or convert to WAV first.
+- Acceptance unchanged at 6/6; the shipped suite now has 519 passing tests (the one added pins this fix), [`verify/controls_run.txt`](verify/controls_run.txt).
+
+### Carried from v1.1.0
 
 - **No more false alarms for Simplified spellings:** when the engine writes a glossary term in Simplified characters (验收 for 驗收), `glossary` no longer reports a sound-alike; it counts it in `passed_over["script-variant"]`. The rule is one-directional: only Simplified-only characters count as the same word; characters that are also Traditional (后, 系, 价) still flag, by design, because they may be a different word. The demo run gains r002: the same glossary gives 15 findings (r001 from v1.0.0 has 27; the 12 removed are all Simplified spellings).
 - **New detector `script-switch`:** `detect --script hant|hans` (expects Traditional by default, not in the default detector set) flags runs of the other Chinese script and counts cues per script; it never converts text. The character table comes from OpenCC (Apache-2.0), see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

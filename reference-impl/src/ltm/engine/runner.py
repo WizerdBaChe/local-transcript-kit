@@ -424,7 +424,8 @@ def run(request: EngineRequest, *,
         language_set=(tuple(result_fields["language_set"])
                       if result_fields.get("language_set") else None),
         vad_parameters=result_fields.get("vad_parameters") or None)
-    check_vad(result, request.duration_seconds)
+    check_vad(result, request.duration_seconds,
+              decoded=result_fields.get("duration"))
     return result
 
 
@@ -438,8 +439,27 @@ def run(request: EngineRequest, *,
 #: any resampler rounding, three orders below the 10.00 s defect E-2 was found on.
 VAD_KEPT_RESOLUTION = 0.01
 
+#: How far the engine's DECODED length may run past the container's duration and
+#: still be the same audio. ffprobe reads the container, whose edit list trims the
+#: codec's priming and padding samples; the engine decodes the raw stream and keeps
+#: them. Measured 2026-12-04 on a 19.84 s AAC-in-MP4: 19.842993 s by ffprobe,
+#: 19.876 s decoded (+33 ms), while the same audio as WAV differed by 0.01 ms.
+#: Priming plus padding is at most a couple of codec frames (AAC 2 x 1024, MP3
+#: 2 x 1152 samples), 0.29 s even at 8 kHz; 0.3 s covers that and stays far below
+#: E-2's 10.00 s, which must keep failing.
+CODEC_DECODE_SLACK = 0.3
 
-def check_vad(result: EngineResult, duration: Optional[float]) -> None:
+
+def vad_ceiling(duration: float, decoded: Optional[float]) -> float:
+    """The most audio VAD can have kept: what the engine decoded, never more than
+    `CODEC_DECODE_SLACK` past the probed container, never less than the probe."""
+    if decoded is None or decoded <= duration:
+        return duration
+    return duration + min(decoded - duration, CODEC_DECODE_SLACK)
+
+
+def check_vad(result: EngineResult, duration: Optional[float],
+              decoded: Optional[float] = None) -> None:
     """E-2(a) only, and the restraint is the contract.
 
     When VAD is known to have run, `vad_kept > duration` is a defect and the run
@@ -449,6 +469,11 @@ def check_vad(result: EngineResult, duration: Optional[float]) -> None:
     is not consumed at all, so there is nothing here to check: the v0.4 contract
     asserted an impossibility about a field with no meaning, and its own evidence
     already contained the "impossible" number.
+
+    `decoded` is the engine's own `info.duration` (samples it decoded). VAD keeps a
+    subset of those samples, so the comparison is against `vad_ceiling`, not the
+    container alone: comparing two tools' lengths of different things failed every
+    AAC file whose speech ran to the end (2026-12-04).
     """
     if duration is None or not model.EngineReport(
             vad_kept=result.vad_kept, vad_enabled=result.vad_enabled,
@@ -457,10 +482,12 @@ def check_vad(result: EngineResult, duration: Optional[float]) -> None:
             degenerated=False).vad_kept_is_trustworthy():
         return
     assert result.vad_kept is not None
-    if result.vad_kept > duration + VAD_KEPT_RESOLUTION:
+    ceiling = vad_ceiling(duration, decoded)
+    if result.vad_kept > ceiling + VAD_KEPT_RESOLUTION:
         raise EngineError(EngineFailure(
             code="vad-kept-impossible", phase="decode",
             detail={"vad_kept": result.vad_kept, "duration": duration,
+                    "decoded": decoded, "ceiling": round(ceiling, 3),
                     "excess": round(result.vad_kept - duration, 2)}))
 
 

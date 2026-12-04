@@ -83,7 +83,7 @@ run narration-6c80e41d revision r002
 把下面這段貼給 Claude Code（或其他能讀檔、跑 Python 的 agent）：
 
 ```text
-請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.0 的 AGENTS.md（固定用 v1.1.0 這個版本，不要用 main），照它的步驟：
+請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.1 的 AGENTS.md（固定用 v1.1.1 這個版本，不要用 main），照它的步驟：
 1. 先跑 verify/run_controls.py，把結果和 verify/controls_run.txt 對照後告訴我；
 2. 告訴我語音引擎要下載多少東西、放在哪裡，等我確認再跑 setup-runtime.ps1；
 3. 確認後設定好 ltm，並用 `ltm agent register --dry-run` 給我看它要寫什麼。
@@ -147,7 +147,12 @@ flowchart LR
 
 </details>
 
-## 這版有什麼（v1.1.0）
+## 這版有什麼（v1.1.1）
+
+- **修正：手機影片轉不出來**。mp4（AAC 音軌）的影片如果從頭到尾都有聲音（一路講話或有背景音樂），v1.1.0 在預設設定下會整輪失敗，回 `engine-failed: vad-kept-impossible`。原因是 AAC 解碼出來會比檔案標示的長度多一點（實測一支 19.84 秒的片多 33 毫秒），防呆把它當成「保留的聲音比片子還長」。現在改以引擎自己解出的長度為準，最多放寬 0.3 秒；真正不合理的數字（例如多出 10 秒）照樣擋。v1.1.0 遇到時的暫時解法：加 `--no-vad`，或先轉成 wav。
+- 驗收照舊 6 項全過，隨包測試 519 項通過（多一項就是這個修正的測試），[`verify/controls_run.txt`](verify/controls_run.txt)。
+
+### v1.1.0 帶進來的
 
 - **簡體寫法不再誤報**：引擎中途改用簡體字時，詞表裡的繁體詞若被寫成簡體（验收 對 驗收），`glossary` 不再當成音近字，而是計入 `passed_over["script-variant"]`。規則是單向的：只有「簡體專用字」才視為同一個詞；后、系、价 這類本身也是繁體字的，仍然照標，因為那可能真的是別的詞。示範 run 新增 r002：同一份詞表 15 則（v1.0.0 的 r001 是 27 則，拿掉的 12 則全是簡體寫法）。
 - **新偵測器 `script-switch`**：`detect --script hant|hans`（預設預期繁體，不在預設偵測器裡），標出逐字稿離開預期字形的連續段落並計數；只標、不轉換文字。字形表來自 OpenCC（Apache-2.0），見 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。

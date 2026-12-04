@@ -1,4 +1,4 @@
-# BUILD-SPEC — local-transcript-kit v1.1.0
+# BUILD-SPEC — local-transcript-kit v1.1.1
 
 Machine-read. The human overview is `../README.md`; the builder guide is `DEVELOPER.md`.
 

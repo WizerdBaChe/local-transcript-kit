@@ -229,7 +229,11 @@ def main() -> int:
                  ("min_silence_duration_ms", request.get("vad_min_silence_ms")),
                  ("speech_pad_ms", request.get("vad_speech_pad_ms")))
               if v is not None} or None)),
-         duration=total, language=request.get("language") or "zh",
+         # `engine_duration` stands in for faster-whisper's `info.duration`: the
+         # length of the audio the engine DECODED, which for AAC in MP4 runs a few
+         # tens of ms past what ffprobe reads from the container (2026-12-04).
+         duration=stub.get("engine_duration", total),
+         language=request.get("language") or "zh",
          language_probability=0.85,
          model_load_seconds=0.01, call_seconds=0.02)
     emit("done", phase="decode")

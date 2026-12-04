@@ -51,6 +51,7 @@ ops/lessons.md	origin-history
 docs/prior-art-threads-six-asr-2026-09-27.md	origin-history
 docs/prior-art-whisper-2026-09-10.md	origin-history
 docs/psm-transcript-tool-2026-09-09.md	origin-history
+docs/sherpa-stream-eval-2026-11-24.md	origin-history
 docs/uat-2026-09-09.md	origin-history
 docs/uat-audio-corpus-2026-09-10.md	origin-history
 docs/verification_pim-v1.2_2026-09-11_K.md	origin-history

@@ -765,6 +765,51 @@ def test_vad_kept_is_compared_at_the_resolution_it_is_measured_at(
         assert e.value.failure.detail["excess"] == round(excess, 2)
 
 
+def test_vad_kept_may_reach_the_engines_own_decoded_length(
+        audio, weights, tmp_path):
+    """E-2(a) without its second false positive: AAC decodes past the container.
+
+    Rung 0 (examples), with the measured case as the positive. Measured 2026-12-04
+    on a 19.84 s MP4 (AAC) of continuous speech: ffprobe read 19.842993 s,
+    faster-whisper decoded 318,021 samples = 19.876 s (`info.duration`), VAD kept
+    all of it, and the run failed on a 33 ms "excess"; the same audio as WAV
+    decoded to 19.843 s and passed. VAD cannot keep more than was decoded, so the
+    decoded length is a ceiling -- but only up to `CODEC_DECODE_SLACK` past the
+    container, so an engine claiming 10 s of audio that is not there (E-2's own
+    case) still fails.
+    """
+    aac = 19.8763125 - 19.842993
+    # positive: the measured AAC overhang, reported by the engine itself, passes
+    result, _ = drive(request_for("stdout", audio, weights, tmp_path),
+                      stub={"segments": 2, "gap": 0.05, "vad_enabled": True,
+                            "engine_duration": 3.0 + aac, "vad_kept": 3.0 + aac})
+    assert result.vad_kept == pytest.approx(3.0 + aac)
+
+    # control: the same overhang with no decoded length behind it still fails
+    with pytest.raises(runner.EngineError) as e:
+        drive(request_for("stdout", audio, weights, tmp_path),
+              stub={"segments": 2, "gap": 0.05, "vad_enabled": True,
+                    "vad_kept": 3.0 + aac})
+    assert e.value.failure.code == "vad-kept-impossible"
+
+    # VAD keeping more than the engine decoded is still impossible
+    with pytest.raises(runner.EngineError) as e:
+        drive(request_for("stdout", audio, weights, tmp_path),
+              stub={"segments": 2, "gap": 0.05, "vad_enabled": True,
+                    "engine_duration": 3.0 + aac,
+                    "vad_kept": 3.0 + aac + runner.VAD_KEPT_RESOLUTION * 2})
+    assert e.value.failure.code == "vad-kept-impossible"
+
+    # E-2 itself: an engine claiming 10 s more audio than exists is not believed
+    with pytest.raises(runner.EngineError) as e:
+        drive(request_for("stdout", audio, weights, tmp_path),
+              stub={"segments": 2, "gap": 0.05, "vad_enabled": True,
+                    "engine_duration": 13.0, "vad_kept": 13.0})
+    assert e.value.failure.code == "vad-kept-impossible"
+    assert e.value.failure.detail["excess"] == 10.0
+    assert e.value.failure.detail["decoded"] == 13.0
+
+
 # --- §5.5.1: the language-slot pass, on the wire ------------------------
 
 def test_the_audio_side_arrives_in_order_with_the_engines_own_codes(
