@@ -1,4 +1,4 @@
-# BUILD-SPEC — local-transcript-kit v1.1.1
+# BUILD-SPEC — local-transcript-kit v1.1.2
 
 Machine-read. The human overview is `../README.md`; the builder guide is `DEVELOPER.md`.
 
@@ -59,7 +59,9 @@ review-when: mfp changes `schemaVersion` of its probe or fetch output.
 
 ## 6. Engine setup
 
-`setup-runtime.ps1`: Python 3.12 venv at `reference-impl/runtime/asr-py`, `faster-whisper==1.2.1`; files
+`setup-runtime.ps1`: Python 3.12 venv at `reference-impl/runtime/asr-py`, `faster-whisper==1.2.1` and
+`av==17.0.0` in one pip call, then a check that the venv reports PyAV 17.0.0 (v1.1.2: faster-whisper 1.2.1 passes
+`metadata_errors` to `av.open`, which PyAV 19 removed; its `av` requirement has no upper bound); files
 `config.json model.bin preprocessor_config.json tokenizer.json vocabulary.json` of Hugging Face
 `Systran/faster-whisper-large-v3` checked against SHA-256 values in the script (taken from the author's working
 copy). Asks before downloading unless `-Yes`. Writes nothing outside `reference-impl/runtime/`.

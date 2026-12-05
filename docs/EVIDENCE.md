@@ -1,9 +1,10 @@
 # EVIDENCE — what was measured, what enforces what, what is not claimed
 
-## Measured for this release (v1.1.1, 2026-12-04, Windows 11, Python 3.12.7; the demo rows below were measured for v1.1.0 on 2026-11-22/23 and the code they exercise did not change)
+## Measured for this release (v1.1.2, 2026-12-06: only the PyAV row is new; the rest are from v1.1.1, 2026-12-04, Windows 11, Python 3.12.7, and the demo rows were measured for v1.1.0 on 2026-11-22/23 — the code they exercise did not change)
 
 | What | Result | Record |
 |---|---|---|
+| v1.1.2 PyAV pin: `av.open(..., metadata_errors="ignore")` (faster-whisper 1.2.1's call) | PyAV 19.0.2: TypeError, exit 1; PyAV 17.0.0: decodes, exit 0; the author's runtime (17.0.0): exit 0 | `verify/av_pin_run.txt` |
 | Acceptance controls | 6/6 pass | `verify/controls_run.txt` |
 | Shipped test suite (in the controls' scratch copy) | 520 passed, 5 skipped, 0 failed; 12 modules not collected (records not shipped) | `verify/controls_run.txt` K1 |
 | Same suite at the origin (commit `bf469ec`), with every record present | 822 passed | origin run 2026-12-04 before the cut (not re-runnable here) |
@@ -34,6 +35,7 @@ costs) are cited by the shipped `reference-impl/README.md` and code comments; th
 | A lexicon term in Simplified-only characters is passed over and counted, never a finding; characters that are also Traditional still flag | `reference-impl/src/ltm/detect/soundalike.py:129` `same_word`; `reference-impl/src/ltm/detect/detectors.py:838` (the `passed_over["script-variant"]` count); the pinning tests (`reference-impl/tests/test_glossary.py`) are not collected here | code; checked here by K6 on the demo run, two-sided (rule on 15 findings, off 27) |
 | `script-switch` flags runs of the other Chinese script, counts cues by script and never converts text | `reference-impl/src/ltm/detect/detectors.py:466` `ScriptSwitch`; `reference-impl/src/ltm/detect/scriptform.py:63` `other_runs`; its tests (`reference-impl/tests/test_script_switch.py`) are not collected here | code; K6 prints runs for each expected script (2 vs 3) |
 | The engine's weights are the expected files | `setup-runtime.ps1` SHA-256 table | code (at setup only) |
+| The speech runtime gets PyAV 17.0.0, not a PyAV that faster-whisper 1.2.1 cannot call (v1.1.2) | `setup-runtime.ps1:52` pin, `:55` version check; `verify/check_runtime_av.py` for an existing install | code (at setup only); the check is two-sided in `verify/av_pin_run.txt` |
 | LLM correction runs only after the user says yes, each time | the calling agent (`reference-impl/src/ltm/AGENTS.md` §9a); ltm itself makes no LLM call | process only |
 | Do not accept glossary replacements without the user | `AGENTS.md` adaptation rules | process only |
 | Do not install media-fetch-read-kit unasked | `AGENTS.md`, `reference-impl/skill/SKILL.md` | process only |

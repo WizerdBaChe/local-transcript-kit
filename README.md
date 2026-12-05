@@ -83,7 +83,7 @@ run narration-6c80e41d revision r002
 把下面這段貼給 Claude Code（或其他能讀檔、跑 Python 的 agent）：
 
 ```text
-請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.1 的 AGENTS.md（固定用 v1.1.1 這個版本，不要用 main），照它的步驟：
+請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.2 的 AGENTS.md（固定用 v1.1.2 這個版本，不要用 main），照它的步驟：
 1. 先跑 verify/run_controls.py，把結果和 verify/controls_run.txt 對照後告訴我；
 2. 告訴我語音引擎要下載多少東西、放在哪裡，等我確認再跑 setup-runtime.ps1；
 3. 確認後設定好 ltm，並用 `ltm agent register --dry-run` 給我看它要寫什麼。
@@ -147,7 +147,11 @@ flowchart LR
 
 </details>
 
-## 這版有什麼（v1.1.1）
+## 這版有什麼（v1.1.2）
+
+- **修正：照說明新裝的語音環境，一轉寫就當掉**。`setup-runtime.ps1` 原本只固定 faster-whisper 1.2.1，它依賴的影音解碼套件 PyAV 沒設上限，所以會自動裝到最新版。PyAV 19 拿掉了 faster-whisper 讀檔時會用到的一個參數，結果每次 `decode` 都失敗，錯誤是 `TypeError: open() got an unexpected keyword argument 'metadata_errors'`。現在腳本把 PyAV 固定在 17.0.0（作者實際在用的版本），裝完還會檢查版本。程式本體沒有改。已經裝好的人：在 `reference-impl\runtime\asr-py` 裡跑 `python -m pip install "av==17.0.0"` 就能修好，不用重新下載模型。這個問題是一位使用者實際安裝時回報的。
+
+### v1.1.1 帶進來的
 
 - **修正：手機影片轉不出來**。mp4（AAC 音軌）的影片如果從頭到尾都有聲音（一路講話或有背景音樂），v1.1.0 在預設設定下會整輪失敗，回 `engine-failed: vad-kept-impossible`。原因是 AAC 解碼出來會比檔案標示的長度多一點（實測一支 19.84 秒的片多 33 毫秒），防呆把它當成「保留的聲音比片子還長」。現在改以引擎自己解出的長度為準，最多放寬 0.3 秒；真正不合理的數字（例如多出 10 秒）照樣擋。v1.1.0 遇到時的暫時解法：加 `--no-vad`，或先轉成 wav。
 - 驗收照舊 6 項全過，隨包測試 520 項通過（多的兩項就是這個修正的測試），[`verify/controls_run.txt`](verify/controls_run.txt)。

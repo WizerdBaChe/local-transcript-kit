@@ -47,7 +47,7 @@ The glossary that produced it: `docs/assets/demo/lexicon-campus-systems.json` (1
 ### Hand it to your agent
 
 ```text
-Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.1 (pin v1.1.1, not main) and follow it:
+Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.2 (pin v1.1.2, not main) and follow it:
 1. run verify/run_controls.py and compare it with verify/controls_run.txt, then tell me;
 2. tell me what the speech engine will download and where, and wait for my yes before setup-runtime.ps1;
 3. then set up ltm and show me `ltm agent register --dry-run`.
@@ -109,7 +109,11 @@ flowchart LR
 
 </details>
 
-## What's new (v1.1.1)
+## What's new (v1.1.2)
+
+- **Fix: a speech runtime built as documented failed on every decode.** `setup-runtime.ps1` pinned faster-whisper 1.2.1 but not PyAV, which faster-whisper requires without an upper bound, so a new install got the latest PyAV. PyAV 19 removed an argument faster-whisper passes when it opens a file, and every `decode` failed with `TypeError: open() got an unexpected keyword argument 'metadata_errors'`. The script now pins PyAV 17.0.0 (the version the author decodes with) and checks it after installing. The product code is unchanged. Already installed: run `python -m pip install "av==17.0.0"` with the interpreter in `reference-impl\runtime\asr-py`; the model does not need downloading again. Reported by a user from a real install.
+
+### Carried from v1.1.1
 
 - **Fix: phone videos failed to transcribe.** An MP4 (AAC audio) whose sound never pauses (speech or music to the end) made v1.1.0 fail with `engine-failed: vad-kept-impossible` under the default settings. AAC decodes slightly past the length the file states (33 ms on a measured 19.84 s clip), and the check read that as "VAD kept more audio than exists". The ceiling is now the engine's own decoded length, at most 0.3 s past the file; an absurd number (10 s too long) still fails. Workaround on v1.1.0: `--no-vad`, or convert to WAV first.
 - Acceptance unchanged at 6/6; the shipped suite now has 520 passing tests (the two added pin this fix), [`verify/controls_run.txt`](verify/controls_run.txt).

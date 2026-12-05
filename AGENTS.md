@@ -2,13 +2,13 @@
 
 ## What this repository is (facts, for any reader)
 
-- **Contents:** the public release of `ltm` (local-transcript-maker) v1.1.1, a Windows CLI and local review page
+- **Contents:** the public release of `ltm` (local-transcript-maker) v1.1.2, a Windows CLI and local review page
   that transcribes a recording on the user's machine (faster-whisper large-v3, run in a separate interpreter)
   and marks the sentences that should not be trusted, with the reason for each. It never edits the original and
   never overwrites a revision. Index: `llms.txt`.
 - **The product uses the Python standard library only.** `reference-impl/pyproject.toml` declares
   `dependencies = []`; the speech engine lives in `reference-impl/runtime/`, built by `setup-runtime.ps1`
-  (faster-whisper 1.2.1 from PyPI and about 3.1 GB of weights from Hugging Face, each weight file checked against
+  (faster-whisper 1.2.1 with PyAV pinned to 17.0.0 from PyPI — PyAV 19 breaks faster-whisper 1.2.1 — and about 3.1 GB of weights from Hugging Face, each weight file checked against
   a recorded SHA-256). Tests need pytest only. Licences: `THIRD_PARTY_NOTICES.md`.
 - **No network call in the product.** A test refuses any network import in shipped code
   (`reference-impl/tests/test_layering.py`, `test_no_network_imports`); `verify/run_controls.py` K2 plants one and

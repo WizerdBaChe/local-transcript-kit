@@ -67,7 +67,7 @@ README 的流程圖由 `docs/assets/build_assets.py` 的 `FLOW` 表畫出；每�
 ## 環境
 
 - Windows 11、Python 3.12（實測 3.12.7）。產品本體不需要任何第三方套件；測試需要 pytest（`verify/requirements.txt` 固定 9.1.1）。
-- 轉寫需要：`setup-runtime.ps1` 建的 `reference-impl/runtime/`（faster-whisper 1.2.1、約 3.1 GB 模型）與 PATH 上的 `ffprobe`。
+- 轉寫需要：`setup-runtime.ps1` 建的 `reference-impl/runtime/`（faster-whisper 1.2.1＋PyAV 17.0.0、約 3.1 GB 模型；PyAV 19 起 faster-whisper 1.2.1 讀不了檔，所以固定版本）與 PATH 上的 `ffprobe`。
 - 環境變數：`LTM_ROOT`（輸出根目錄）、`LTM_SIDECAR_PYTHON`、`LTM_MODEL_DIR`（引擎位置，預設在 runtime/ 底下）。
 - 重產 README 圖：另外需要 playwright + chromium（`verify/requirements.txt` 裡註解掉的那行）。
 
@@ -80,6 +80,8 @@ python -X utf8 verify/run_controls.py <一個新的空資料夾>
 
 對照 [`verify/controls_run.txt`](../verify/controls_run.txt)：6 行都是 `PASS`，最後一行 `SUMMARY: 6/6 controls pass`。
 K2–K6 是兩面對照：同時印出正常值與故意弄壞時的值，兩者必須不同。驗收不會啟動語音引擎、不連網。
+
+已經建好語音環境的人，可以用環境自己的直譯器跑 `reference-impl\runtime\asr-py\Scripts\python.exe verify\check_runtime_av.py`，檢查 PyAV 能不能照 faster-whisper 的方式開檔（v1.1.2；PyAV 19 會失敗，紀錄在 [`verify/av_pin_run.txt`](../verify/av_pin_run.txt)）。
 
 ## 刻意的設計
 

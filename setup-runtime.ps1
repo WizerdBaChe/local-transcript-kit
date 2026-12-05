@@ -6,7 +6,7 @@
 #
 # What it does, and nothing else:
 #   1. a Python 3.12 venv at reference-impl\runtime\asr-py (the path ltm looks at by default,
-#      src\ltm\engine\contract.py DEFAULT_SIDECAR_PYTHON), with faster-whisper==1.2.1 from PyPI;
+#      src\ltm\engine\contract.py DEFAULT_SIDECAR_PYTHON), with faster-whisper==1.2.1 and av==17.0.0 from PyPI;
 #   2. the weights of Hugging Face Systran/faster-whisper-large-v3 (MIT) into
 #      reference-impl\runtime\models\faster-whisper-large-v3 (DEFAULT_MODEL_DIR), about 3.1 GB,
 #      each file checked against the SHA-256 recorded below (taken from the copy the author decodes with).
@@ -30,7 +30,7 @@ $Pins = [ordered]@{
 }
 
 Write-Host "This will download from the network:"
-Write-Host "  - faster-whisper 1.2.1 and its dependencies from PyPI (several hundred MB, includes ctranslate2 and PyAV)"
+Write-Host "  - faster-whisper 1.2.1 and its dependencies from PyPI (several hundred MB, includes ctranslate2 and PyAV 17.0.0)"
 if (-not $SkipModel) { Write-Host "  - Systran/faster-whisper-large-v3 from Hugging Face (about 3.1 GB)" }
 Write-Host "into $Runtime"
 if (-not $Yes) {
@@ -46,8 +46,13 @@ if (-not (Test-Path $VenvPy)) {
 }
 $ver = & $VenvPy -c "import sys; print('%d.%d' % sys.version_info[:2])"
 if ($ver -ne "3.12") { throw "the runtime venv is Python $ver; ltm was tested with 3.12 only. Delete $Venv and install Python 3.12." }
-& $VenvPy -m pip install --disable-pip-version-check "faster-whisper==1.2.1"
-if ($LASTEXITCODE -ne 0) { throw "pip install faster-whisper==1.2.1 failed" }
+# av is pinned with faster-whisper: faster-whisper 1.2.1 declares `av` without an upper bound and calls
+# av.open(..., metadata_errors=...), which PyAV 19 removed, so an unpinned install breaks every decode
+# (TypeError: open() got an unexpected keyword argument 'metadata_errors'). 17.0.0 is the version the author decodes with.
+& $VenvPy -m pip install --disable-pip-version-check "faster-whisper==1.2.1" "av==17.0.0"
+if ($LASTEXITCODE -ne 0) { throw "pip install faster-whisper==1.2.1 av==17.0.0 failed" }
+$avVer = & $VenvPy -c "import av; print(av.__version__)"
+if ($avVer -ne "17.0.0") { throw "the runtime has PyAV $avVer, expected 17.0.0 (faster-whisper 1.2.1 fails on PyAV 19 and later)" }
 
 # 2. the weights -----------------------------------------------------------------------------------
 if (-not $SkipModel) {
