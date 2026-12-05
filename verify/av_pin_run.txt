@@ -20,7 +20,8 @@ exit=0
 # Same split with an AAC .m4a (2 s, 440 Hz, made by ffmpeg) instead of the in-memory WAV:
 # 19.0.2 -> TypeError open() got an unexpected keyword argument 'metadata_errors'; 17.0.0 -> OK, 87 frames.
 
-## 2. setup-runtime.ps1 at commit 20e6430 + this record's commit, in a fresh clone
+## 2. setup-runtime.ps1 in a fresh clone (run at 20e6430, rerun at e70df9e after its error message was reworded:
+##    same install line, exit 0, PASS, in a second new clone)
 # Command: powershell -NoProfile -ExecutionPolicy Bypass -File setup-runtime.ps1 -Yes -SkipModel
 # (Windows PowerShell 5.1; weights NOT downloaded). Tail of its output:
 Successfully installed anyio-4.16.0 av-17.0.0 click-8.5.1 colorama-0.4.6 ctranslate2-4.9.2 faster-whisper-1.2.1 filelock-4.3.3 flatbuffers-25.12.19 fsspec-2026.9.0 h11-0.16.0 hf-xet-1.8.0 httpcore2-2.18.0 httpx2-2.18.0 huggingface-hub-2.6.0 idna-3.21 numpy-2.5.5 onnxruntime-1.32.0 packaging-26.4 protobuf-7.36.2 pyyaml-6.0.4 tokenizers-0.23.3 tqdm-4.70.1 truststore-0.10.5 typing-extensions-4.16.0

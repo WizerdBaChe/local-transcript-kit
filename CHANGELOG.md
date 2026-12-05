@@ -9,7 +9,8 @@ refresh check of origin `90d65d9` found 0 of 98 shipped files differing).
   upper bound and calls `av.open(..., metadata_errors="ignore")`; PyAV 19 (19.0.2 on PyPI by 2026-12-06) removed
   that argument, so a runtime built as documented failed every `decode` with
   `TypeError: open() got an unexpected keyword argument 'metadata_errors'`. The script now installs
-  `av==17.0.0` in the same pip call and stops if the venv reports another PyAV. Reported from a real install.
+  `av==17.0.0` in the same pip call and stops if the venv reports another PyAV. Reported from a real install;
+  `setup-runtime.ps1 -Yes -SkipModel` was run in a fresh clone (Windows PowerShell 5.1, exit 0, PyAV 17.0.0).
 - New `verify/check_runtime_av.py`: run it with the runtime's own interpreter to check an existing install
   (no network, writes nothing); `verify/av_pin_run.txt` records it failing on PyAV 19.0.2 and passing on 17.0.0.
 - Existing installs: `reference-impl\runtime\asr-py\Scripts\python.exe -m pip install "av==17.0.0"`; the model

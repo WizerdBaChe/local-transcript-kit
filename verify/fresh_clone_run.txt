@@ -1,5 +1,5 @@
 # Fresh-clone acceptance run, 2026-12-06 (v1.1.2)
-# Clone of commit 97ac163 into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
+# Clone of commit 97ac163 (later commits touch only docs, setup-runtime.ps1 and verify records) into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
 # empty folder beside it; LTM_ROOT unset. reference-impl/runtime/ absent (no speech engine, no weights).
 # Run A: plain. Run B: the optional dependencies blocked in the launching interpreter (a sitecustomize that
 # inserts a sys.meta_path finder raising ImportError for `playwright`, `opencc` and `pypinyin`; the block check
