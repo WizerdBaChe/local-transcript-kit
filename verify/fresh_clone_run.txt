@@ -1,5 +1,5 @@
-# Fresh-clone acceptance run, 2026-12-04 (v1.1.1)
-# Clone of commit 0067b02 into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
+# Fresh-clone acceptance run, 2026-12-06 (v1.1.2)
+# Clone of commit 97ac163 into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
 # empty folder beside it; LTM_ROOT unset. reference-impl/runtime/ absent (no speech engine, no weights).
 # Run A: plain. Run B: the optional dependencies blocked in the launching interpreter (a sitecustomize that
 # inserts a sys.meta_path finder raising ImportError for `playwright`, `opencc` and `pypinyin`; the block check
@@ -9,6 +9,9 @@
 # (tests/test_layering.py, K2). playwright is only for docs/assets/build_assets.py; media-fetch-read-kit is
 # replaced by verify/fixtures/.
 # Command: python -X utf8 verify/run_controls.py <scratch>   (exit 0 both times)
+# v1.1.2 changed setup-runtime.ps1 and added verify/check_runtime_av.py; neither is run by the controls.
+# Run C: verify/check_runtime_av.py in the clone with the launching interpreter (it has PyAV 17.0.0 installed);
+# its two-sided record (19.0.2 vs 17.0.0) is verify/av_pin_run.txt.
 
 ## Run A (plain)
 ENV  python 3.12.7, pytest 9.1.1
@@ -32,3 +35,7 @@ PASS K5 output root: LTM_ROOT set -> desk; unset -> home/TranscriptDesk
 PASS K6 script rules on the demo: glossary findings 15 with the rule (passed over 12), 27 with it off; script-switch runs 2 expecting hant, 3 expecting hans; cues by script hant/hans/none = 68/363/52
 SUMMARY: 6/6 controls pass
 exitB=0
+
+## Run C (PyAV check in the clone)
+PASS  PyAV 17.0.0: av.open(metadata_errors=...) works, 2 audio frame(s) decoded
+exit=0
