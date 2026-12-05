@@ -149,7 +149,7 @@ flowchart LR
 
 ## 這版有什麼（v1.1.2）
 
-- **修正：照說明新裝的語音環境，一轉寫就當掉**。`setup-runtime.ps1` 原本只固定 faster-whisper 1.2.1，它依賴的影音解碼套件 PyAV 沒設上限，所以會自動裝到最新版。PyAV 19 拿掉了 faster-whisper 讀檔時會用到的一個參數，結果每次 `decode` 都失敗，錯誤是 `TypeError: open() got an unexpected keyword argument 'metadata_errors'`。現在腳本把 PyAV 固定在 17.0.0（作者實際在用的版本），裝完還會檢查版本。程式本體沒有改。已經裝好的人：在 `reference-impl\runtime\asr-py` 裡跑 `python -m pip install "av==17.0.0"` 就能修好，不用重新下載模型。這個問題是一位使用者實際安裝時回報的。
+- **修正：照說明新裝的語音環境，一轉寫就當掉**。`setup-runtime.ps1` 原本只固定 faster-whisper 1.2.1，它依賴的影音解碼套件 PyAV 沒設上限，所以會自動裝到最新版。PyAV 19 拿掉了 faster-whisper 讀檔時會用到的一個參數，所以 `decode` 一開檔就失敗，錯誤是 `TypeError: open() got an unexpected keyword argument 'metadata_errors'`（一位使用者實際安裝時回報；我們在只裝 PyAV 19.0.2 的環境重現了同一個錯誤）。現在腳本把 PyAV 固定在 17.0.0（作者實際在用的版本），裝完還會檢查版本。程式本體沒有改。已經裝好的人：跑 `reference-impl\runtime\asr-py\Scripts\python.exe -m pip install "av==17.0.0"`（一定要用這個直譯器，用系統的 `python` 會裝錯地方），再用同一個直譯器跑 `verify\check_runtime_av.py` 確認印出 PASS；不用重新下載模型。
 
 ### v1.1.1 帶進來的
 

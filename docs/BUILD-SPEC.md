@@ -22,6 +22,7 @@ optional media-fetch-read-kit recipe, and README pictures rebuilt from a real ru
 | `verify/run_controls.py`, `verify/controls_run.txt` | acceptance controls and their recorded run | pack |
 | `verify/recipe_mfp_to_ltm.py`, `verify/fixtures/` | the section 5 recipe as a program, invented mfp outputs | pack |
 | `verify/fresh_clone_run.txt` | the controls in a fresh clone under an empty home | pack |
+| `verify/check_runtime_av.py`, `verify/av_pin_run.txt` | checks that a speech runtime's PyAV accepts faster-whisper 1.2.1's `av.open` call (run with the runtime's interpreter), and its two-sided record (v1.1.2) | pack |
 | `verify/unshipped_paths.txt` | origin paths cited by shipped text and not shipped, with a reason class | pack |
 | `docs/assets/` | README pictures, their build script, the demo run record (r000 decode, r001 detect with the v1.0.0 code, r002 detect with the v1.1.0 code) and lexicon | pack |
 | `reference-impl/src/ltm/detect/data/` | `syllables.tsv` (pypinyin-derived) and `simplified_variants.tsv` (OpenCC-derived, v1.1.0) with their notices; builders in `reference-impl/tools/` | origin |

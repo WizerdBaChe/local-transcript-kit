@@ -21,7 +21,7 @@ local-transcript-kit/
 │   │   └── AGENTS.md   呼叫契約（`ltm agent guide` 印出的就是它）
 │   ├── tests/         原專案的測試；conftest.py 附公開版區塊 (E3)
 │   └── skill/SKILL.md 給 Claude Code 類 agent 的技能檔
-├── verify/           驗收：run_controls.py、串接配方、虛構的 mfp 輸出、紀錄
+├── verify/           驗收：run_controls.py、串接配方、虛構的 mfp 輸出、語音環境的 PyAV 檢查 (check_runtime_av.py)、紀錄
 └── docs/
     ├── BUILD-SPEC.md / EVIDENCE.md / DEVELOPER.md
     └── assets/        README 圖、產圖腳本、示範 run 紀錄與詞表
@@ -110,7 +110,7 @@ README「限制」一節是摘要，這裡列全部：
 1. 在乾淨資料夾跑 `verify/run_controls.py`，6/6 PASS，數字與 `controls_run.txt` 相符。
 2. 不裝引擎跑 README「先看一次結果」兩行：第一行印出 15 則，第二行開出的校讀頁與 `docs/assets/hero.png` 一致。
 3. 校讀頁網址只在 `127.0.0.1`；Ctrl-C 關掉後重開同網址會失效。
-4. 跑 `setup-runtime.ps1`：先列出下載量與位置並等你確認；拒絕時不寫任何檔案。
+4. 跑 `setup-runtime.ps1`：先列出下載量與位置並等你確認；拒絕時不寫任何檔案。裝完用環境自己的直譯器跑 `verify\check_runtime_av.py`，要印 `PASS  PyAV 17.0.0`、exit 0（v1.1.2）。
 5. 用自己一段短錄音走 intake → decode → plan，輸出落在 `LTM_ROOT`（沒設則家目錄的 `TranscriptDesk`），原檔沒被改。
 6. `intake --from-url` 後，`--json` 回應只有 `came_from_count`，網址只出現在人看的輸出與 `_intake/<run>.json`。
 

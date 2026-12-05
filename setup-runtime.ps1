@@ -52,7 +52,7 @@ if ($ver -ne "3.12") { throw "the runtime venv is Python $ver; ltm was tested wi
 & $VenvPy -m pip install --disable-pip-version-check "faster-whisper==1.2.1" "av==17.0.0"
 if ($LASTEXITCODE -ne 0) { throw "pip install faster-whisper==1.2.1 av==17.0.0 failed" }
 $avVer = & $VenvPy -c "import av; print(av.__version__)"
-if ($avVer -ne "17.0.0") { throw "the runtime has PyAV $avVer, expected 17.0.0 (faster-whisper 1.2.1 fails on PyAV 19 and later)" }
+if ($avVer -ne "17.0.0") { throw "the runtime has PyAV $avVer, expected 17.0.0 (PyAV 19 removed an av.open argument faster-whisper 1.2.1 passes)" }
 
 # 2. the weights -----------------------------------------------------------------------------------
 if (-not $SkipModel) {

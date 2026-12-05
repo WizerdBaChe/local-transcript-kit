@@ -111,7 +111,7 @@ flowchart LR
 
 ## What's new (v1.1.2)
 
-- **Fix: a speech runtime built as documented failed on every decode.** `setup-runtime.ps1` pinned faster-whisper 1.2.1 but not PyAV, which faster-whisper requires without an upper bound, so a new install got the latest PyAV. PyAV 19 removed an argument faster-whisper passes when it opens a file, and every `decode` failed with `TypeError: open() got an unexpected keyword argument 'metadata_errors'`. The script now pins PyAV 17.0.0 (the version the author decodes with) and checks it after installing. The product code is unchanged. Already installed: run `python -m pip install "av==17.0.0"` with the interpreter in `reference-impl\runtime\asr-py`; the model does not need downloading again. Reported by a user from a real install.
+- **Fix: a speech runtime built as documented failed at decode.** `setup-runtime.ps1` pinned faster-whisper 1.2.1 but not PyAV, which faster-whisper requires without an upper bound, so a new install got the latest PyAV. PyAV 19 removed an argument faster-whisper passes when it opens a file, and `decode` failed when opening the file with `TypeError: open() got an unexpected keyword argument 'metadata_errors'` (reported by a user from a real install; reproduced here in a venv holding PyAV 19.0.2). The script now pins PyAV 17.0.0 (the version the author decodes with) and checks it after installing. The product code is unchanged. Already installed: run `reference-impl\runtime\asr-py\Scripts\python.exe -m pip install "av==17.0.0"` (that interpreter, not the system `python`, or the fix lands in the wrong place), then `verify\check_runtime_av.py` with the same interpreter should print PASS; the model does not need downloading again.
 
 ### Carried from v1.1.1
 

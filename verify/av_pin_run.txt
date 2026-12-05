@@ -1,25 +1,42 @@
-# PyAV pin control, 2026-12-06 (v1.1.2), Windows 11, Python 3.12
-# verify/check_runtime_av.py run with three interpreters (python -I). Asserted value: whether
-# av.open(<wav>, mode="r", metadata_errors="ignore") raises TypeError -- the call faster-whisper 1.2.1 makes.
-# Each scratch venv held only `av==<version>` from PyPI; the third is the author's working speech runtime.
+# PyAV pin record, 2026-12-06 (v1.1.2), Windows 11, Python 3.12
 
-## known-false side: scratch venv, av==19.0.2 (what an unpinned setup-runtime.ps1 installed on 2026-12-06)
+## 1. Two-sided check: verify/check_runtime_av.py (python -I) with three interpreters
+# Asserted value: whether av.open(<wav>, mode="r", metadata_errors="ignore") raises TypeError -- the call
+# faster-whisper 1.2.1 makes (section 2). Each scratch venv held only `av==<version>` from PyPI.
+
+### known-false side: scratch venv, av==19.0.2 (the newest PyAV on PyPI that day: `pip index versions av`)
 FAIL  PyAV 19.0.2: open() got an unexpected keyword argument 'metadata_errors'
 fix:  run  python -m pip install "av==17.0.0"  with this same interpreter
 exit=1
 
-## known-true side: scratch venv, av==17.0.0 (the version v1.1.2 pins)
+### known-true side: scratch venv, av==17.0.0 (the version v1.1.2 pins)
 PASS  PyAV 17.0.0: av.open(metadata_errors=...) works, 2 audio frame(s) decoded
 exit=0
 
-## the author's working speech runtime (faster-whisper 1.2.1, PyAV 17.0.0)
+### the author's working speech runtime (PyAV 17.0.0)
 PASS  PyAV 17.0.0: av.open(metadata_errors=...) works, 2 audio frame(s) decoded
 exit=0
 
 # Same split with an AAC .m4a (2 s, 440 Hz, made by ffmpeg) instead of the in-memory WAV:
 # 19.0.2 -> TypeError open() got an unexpected keyword argument 'metadata_errors'; 17.0.0 -> OK, 87 frames.
-# Upstream: PyAV CHANGELOG (v19) removes the metadata_encoding and metadata_errors arguments of av.open;
-# faster-whisper 1.2.1 requires `av` with no upper bound. Reported from a real install by a user, whose
-# workaround was av 16.1.0 (not run here).
-# Not run here: setup-runtime.ps1 end to end with the pin (needs several hundred MB from PyPI); see
-# verify/fresh_clone_run.txt for what the fresh-clone controls cover.
+
+## 2. setup-runtime.ps1 at commit 20e6430 + this record's commit, in a fresh clone
+# Command: powershell -NoProfile -ExecutionPolicy Bypass -File setup-runtime.ps1 -Yes -SkipModel
+# (Windows PowerShell 5.1; weights NOT downloaded). Tail of its output:
+Successfully installed anyio-4.16.0 av-17.0.0 click-8.5.1 colorama-0.4.6 ctranslate2-4.9.2 faster-whisper-1.2.1 filelock-4.3.3 flatbuffers-25.12.19 fsspec-2026.9.0 h11-0.16.0 hf-xet-1.8.0 httpcore2-2.18.0 httpx2-2.18.0 huggingface-hub-2.6.0 idna-3.21 numpy-2.5.5 onnxruntime-1.32.0 packaging-26.4 protobuf-7.36.2 pyyaml-6.0.4 tokenizers-0.23.3 tqdm-4.70.1 truststore-0.10.5 typing-extensions-4.16.0
+Runtime ready. Check it with:
+exit=0
+
+# Then, with that venv's python.exe (-I):
+PASS  PyAV 17.0.0: av.open(metadata_errors=...) works, 2 audio frame(s) decoded
+check exit=0
+faster-whisper 1.2.1 requires ['av>=11']
+av 17.0.0
+['with av.open(input_file, mode="r", metadata_errors="ignore") as container:']
+# (the last three lines: importlib.metadata.requires('faster-whisper') filtered to av, the installed av version,
+#  and the lines of faster_whisper/audio.py that contain metadata_errors)
+
+## Upstream and report
+# PyAV CHANGELOG (v19) removes the metadata_encoding and metadata_errors arguments of av.open. Not tested here:
+# PyAV 18.x. The failure was first reported from a real install by a user, whose workaround was av 16.1.0
+# (not run here).
