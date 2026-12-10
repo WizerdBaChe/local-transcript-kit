@@ -1,22 +1,19 @@
-# Fresh-clone acceptance run, 2026-12-06 (v1.1.2)
-# Clone of commit 97ac163 (later commits touch only docs, setup-runtime.ps1 and verify records) into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
+# Fresh-clone acceptance run, 2026-12-10 (v1.2.0 candidate)
+# Clone of commit 6704a39 (the release-prep commit; later commits touch only this record) into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
 # empty folder beside it; LTM_ROOT unset. reference-impl/runtime/ absent (no speech engine, no weights).
-# Run A: plain. Run B: the optional dependencies blocked in the launching interpreter (a sitecustomize that
-# inserts a sys.meta_path finder raising ImportError for `playwright`, `opencc` and `pypinyin`; the block check
-# below imports each through importlib, which a builtins.__import__ hook would not catch) and the
-# media-fetch-read-kit executable removed from PATH. The controls start their child processes with their own
-# environment, so the block covers the launcher, not the children; the product itself imports none of them
-# (tests/test_layering.py, K2). playwright is only for docs/assets/build_assets.py; media-fetch-read-kit is
-# replaced by verify/fixtures/.
+# Run A: plain. Run B: the three optional dependencies blocked with _control/_lib/block_imports.py (--block playwright,opencc,pypinyin
+# --hide-exe mfp; its --probe lines are pasted below, each module BLOCKED and a control module IMPORTED), then the same controls command run under that block.
+# The controls start their child processes with their own environment, so the block covers the launcher, not the children; the product itself imports none of them
+# (tests/test_layering.py, K2). playwright is only for docs/assets/build_assets.py; media-fetch-read-kit is replaced by verify/fixtures/.
 # Command: python -X utf8 verify/run_controls.py <scratch>   (exit 0 both times)
-# v1.1.2 changed setup-runtime.ps1 and added verify/check_runtime_av.py; neither is run by the controls.
 # Run C: verify/check_runtime_av.py in the clone with the launching interpreter (it has PyAV 17.0.0 installed);
-# its two-sided record (19.0.2 vs 17.0.0) is verify/av_pin_run.txt.
+# its two-sided record (19.0.2 vs 17.0.0) is verify/av_pin_run.txt. setup-runtime.ps1 is unchanged since v1.1.2 and was not re-run.
+# One earlier local control run on this date (not in the clone) reported 1 failure in K1; this transcript is the clean-clone run and it has 0 failed.
 
 ## Run A (plain)
 ENV  python 3.12.7, pytest 9.1.1
-PASS K1 shipped suite: passed 520, failed 0, skipped 5; not collected: 12 module(s)
-PASS K2 layering control: failures shipped=0 (passed 88), planted urllib import=2
+PASS K1 shipped suite: passed 539, failed 0, skipped 5; not collected: 12 module(s)
+PASS K2 layering control: failures shipped=0 (passed 91), planted urllib import=2
 PASS K3 mfp->ltm recipe: no captions: exit 0, came_from rows 1; uploader captions: exit 10, rows 0
 PASS K4 no free text in --json: URL in prose face=True, URL in --json=False, came_from_count=1.0
 PASS K5 output root: LTM_ROOT set -> desk; unset -> home/TranscriptDesk
@@ -25,15 +22,22 @@ SUMMARY: 6/6 controls pass
 exitA=0
 
 ## Run B (optional dependencies blocked)
-# block check: playwright=blocked, opencc=blocked, pypinyin=blocked; mfp on PATH: none
+block_imports: python modules blocked ['playwright', 'opencc', 'pypinyin']; executables hidden ['mfp']
+probe playwright: BLOCKED (want BLOCKED) -> ok
+probe opencc: BLOCKED (want BLOCKED) -> ok
+probe pypinyin: BLOCKED (want BLOCKED) -> ok
+probe json: IMPORTED (want IMPORTED) -> ok
+probe exit=0
+block_imports: python modules blocked ['playwright', 'opencc', 'pypinyin']; executables hidden ['mfp']
 ENV  python 3.12.7, pytest 9.1.1
-PASS K1 shipped suite: passed 520, failed 0, skipped 5; not collected: 12 module(s)
-PASS K2 layering control: failures shipped=0 (passed 88), planted urllib import=2
+PASS K1 shipped suite: passed 539, failed 0, skipped 5; not collected: 12 module(s)
+PASS K2 layering control: failures shipped=0 (passed 91), planted urllib import=2
 PASS K3 mfp->ltm recipe: no captions: exit 0, came_from rows 1; uploader captions: exit 10, rows 0
 PASS K4 no free text in --json: URL in prose face=True, URL in --json=False, came_from_count=1.0
 PASS K5 output root: LTM_ROOT set -> desk; unset -> home/TranscriptDesk
 PASS K6 script rules on the demo: glossary findings 15 with the rule (passed over 12), 27 with it off; script-switch runs 2 expecting hant, 3 expecting hans; cues by script hant/hans/none = 68/363/52
 SUMMARY: 6/6 controls pass
+block_imports: child exit 0
 exitB=0
 
 ## Run C (PyAV check in the clone)
