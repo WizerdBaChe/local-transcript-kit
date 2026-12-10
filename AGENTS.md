@@ -10,9 +10,12 @@
   `dependencies = []`; the speech engine lives in `reference-impl/runtime/`, built by `setup-runtime.ps1`
   (faster-whisper 1.2.1 with PyAV pinned to 17.0.0 from PyPI — PyAV 19 breaks faster-whisper 1.2.1 — and about 3.1 GB of weights from Hugging Face, each weight file checked against
   a recorded SHA-256). Tests need pytest only. Licences: `THIRD_PARTY_NOTICES.md`.
-- **No network call in the product.** A test refuses any network import in shipped code
-  (`reference-impl/tests/test_layering.py`, `test_no_network_imports`); `verify/run_controls.py` K2 plants one and
-  shows it caught. The review page binds to 127.0.0.1 with a per-launch token.
+- **No network import outside the `ui` layer.** A test refuses a network module import in every shipped module
+  except those under `ltm/ui/` (`reference-impl/tests/test_layering.py:393` `test_no_network_imports`, and the
+  per-file check at `:324`); `verify/run_controls.py` K2 plants one in `store/` and shows it caught. The `ui` layer
+  is exempt and is not checked: `reference-impl/src/ltm/ui/serve.py:59` imports `http.server` for the local review
+  page, which binds to 127.0.0.1 (`serve.py:78`) with a per-launch token. That the product makes no call that
+  leaves the machine is the design rule; the test enforces only the import ban on the non-`ui` layers.
 - **ltm calls no LLM.** The optional "LLM pick" over glossary candidates is done by the calling agent with the
   user's consent each time (`reference-impl/src/ltm/AGENTS.md` §9a); ltm prepares the candidates and records the
   choice. That consent is a workflow rule, not code.

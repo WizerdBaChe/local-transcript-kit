@@ -26,7 +26,7 @@ costs) are cited by the shipped `reference-impl/README.md` and code comments; th
 
 | Rule the docs state | Enforced by | Kind |
 |---|---|---|
-| No network import in the product | `reference-impl/tests/test_layering.py:393` `test_no_network_imports` (module list at :82-86); positive control :416 | code (test), K2 two-sided |
+| No network module import in any shipped module outside `ltm/ui/` (the `ui` layer is exempt: `reference-impl/src/ltm/ui/serve.py:59` imports `http.server` for the loopback review page, `:78` host 127.0.0.1); that nothing leaves the machine is a design rule, not asserted by this test | `reference-impl/tests/test_layering.py:393` `test_no_network_imports` (module list at :82-86), per-file check :324; positive control :416 | code (test) for the non-`ui` layers only, K2 two-sided; `ui/` process only |
 | Agent responses carry no free text (INV-12) | `reference-impl/src/ltm/agentapi/schema.py:197` `check_response`; `reference-impl/tests/test_agentapi_schema.py:27`, negative control :78 | code |
 | The URL from `--from-url` stays out of `--json` | `reference-impl/src/ltm/agentapi/schema.py` (the response has only `came_from_count`); `reference-impl/tests/test_cli_came_from.py:30` | code, K4 two-sided |
 | `--from-url` accepts only http(s) with a host, no whitespace or control characters, ≤ 2048 | `reference-impl/src/ltm/store/came_from.py:35` `_SHAPE`, :54 `clean_url` | code |

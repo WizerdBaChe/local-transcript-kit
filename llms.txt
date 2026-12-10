@@ -3,7 +3,8 @@
 > Local speech-to-text on Windows (faster-whisper large-v3 in a separate interpreter) that marks the sentences
 > of a transcript that should not be trusted, and why: repeats, decoder self-reported anomalies, sound-alikes of
 > glossary terms (plus an opt-in detector for runs of the unexpected Chinese script). Standard-library Python
-> product, no network, no LLM call, revisions never overwritten.
+> product, no LLM call, revisions never overwritten; no network import outside its local review-page layer
+> (enforced by a test, see docs/EVIDENCE.md).
 > Release v1.2.0: https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.2.0
 
 ## Read-only route (no execution needed)
