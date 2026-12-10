@@ -346,6 +346,20 @@ DECODE_FAULTS = {
                    "read. The terminal that started it has the traceback."),
 }
 
+#: A failed decode whose engine SUBJECT a person can act on gets its own sentence
+#: instead of `failed`'s "the terminal has the engine's own words" (I-21, user
+#: 2026-12-09: 「這樣才是可維修，不能靜默失效」). The page never asks the processor
+#: question (`--if-no-gpu fail`), so `compute-unsupported` is said here too.
+DECODE_SUBJECTS = {
+    "out-of-memory": ("This machine did not have enough free memory to load or "
+                      "run the speech model. Close programs that use a lot of "
+                      "memory or graphics memory, then start it again."),
+    "compute-unsupported": ("This machine cannot use its graphics card for this "
+                            "right now. Run `python -m ltm.ui.gpu_state` to see "
+                            "whether Windows stopped the card, or run the decode "
+                            "from the terminal, which offers the processor."),
+}
+
 #: The sentence for a code that reaches the page without one. It must never be
 #: the only thing shown, which is why `fault` appends the code itself.
 DECODE_FAULT_UNKNOWN = ("Something went wrong that this page has no words for. "
@@ -445,6 +459,7 @@ DECODE_SCRIPT = """
       outcome = document.getElementById('outcome');
   var job = null, timer = null;
   var FAULTS = %(faults)s;
+  var SUBJECTS = %(subjects)s;
 
   function say(state) {
     panel.setAttribute('data-state', state);
@@ -458,14 +473,14 @@ DECODE_SCRIPT = """
   // leave a bar that never moves and a console with nothing in it, which is the
   // defect this card is named after -- so there is exactly one `console.error`
   // in this file and it is in here.
-  function fault(code, detail) {
+  function fault(code, detail, subject) {
     if (timer) { clearInterval(timer); timer = null; }
     job = null;
     stop.disabled = true;
     go.disabled = false;
     bar.removeAttribute('value');
     say(code);
-    outcome.textContent = (FAULTS[code] || %(unknown)s)
+    outcome.textContent = ((subject && SUBJECTS[subject]) || FAULTS[code] || %(unknown)s)
       + '  [' + code + (detail ? ': ' + detail : '') + ']';
     console.error('ltm decode panel', {code: code, detail: detail || null,
                                        state: code, at: new Date().toISOString()});
@@ -550,9 +565,9 @@ DECODE_SCRIPT = """
       // Every unhappy ending the job table can produce goes through the one
       // reporter, so `failed` reaches the reader with the same three signals a
       // refused path does.
-      fault(s.state, [s.code, typeof s.exitCode === 'number'
+      fault(s.state, [s.code, s.subject, typeof s.exitCode === 'number'
                               ? 'exit ' + s.exitCode : null]
-                     .filter(Boolean).join(', '));
+                     .filter(Boolean).join(', '), s.subject);
       refresh();
       return;
     }
@@ -624,7 +639,7 @@ DECODE_SCRIPT = """
 
 
 def decode_script() -> str:
-    """`DECODE_SCRIPT` with its four holes filled. The only caller is the page.
+    """`DECODE_SCRIPT` with its five holes filled. The only caller is the page.
 
     A function rather than a `%` at the call site, because the tests need the
     SAME string the reader is served -- a test that filled the template itself
@@ -635,6 +650,7 @@ def decode_script() -> str:
         "empty": _js(DECODE_EMPTY),
         "unknown": _js(DECODE_FAULT_UNKNOWN),
         "faults": _js_object(DECODE_FAULTS),
+        "subjects": _js_object(DECODE_SUBJECTS),
         "interval": POLL_MS,
     }
 

@@ -42,7 +42,7 @@ from ..agentapi.schema import ident
 from ..core import progress
 from ..detect import detectors
 from ..store import came_from, layout
-from . import agent, read
+from . import agent, gpu_state, read
 
 #: The same objects the agent face dispatches to. Not a copy — see the module
 #: docstring and the identity test.
@@ -93,6 +93,12 @@ _SUBJECT_SENTENCES: Mapping[str, str] = {
         "--languages narrows the per-window detection to a set, so it needs that "
         "detection on and nothing pinned. Drop --language/--no-multilingual, or "
         "drop --languages.",
+    # I-21: a machine with no memory left for the model is the person's to fix,
+    # and the line after this one says how much is free right now.
+    "out-of-memory":
+        "this machine did not have enough free memory to load or run the speech "
+        "model. Close programs that use a lot of memory or graphics memory, then "
+        "run it again. Nothing was written.",
     "vad-knobs-without-vad":
         "--vad-threshold/--vad-min-silence-ms/--vad-speech-pad-ms tune VAD, and "
         "--no-vad turns it off. Pick one.",
@@ -107,6 +113,9 @@ CPU_FALLBACK = ("int8", "cpu")
 #: user ruling UAT A-8): the run stopped, the reason is one sentence of ordinary
 #: words, and the way forward is a yes.
 NO_GPU = "compute-unsupported"
+
+#: The other engine failure a person can fix (I-21): free the memory, run again.
+OUT_OF_MEMORY = "out-of-memory"
 
 _MISSING = [c for c in schema.ErrorResponse.CODES if c not in _ERRORS]
 if _MISSING:                              # at import, not at first failure
@@ -907,6 +916,10 @@ def _may_use_the_processor(ns, stream=None) -> bool:
         return False
     print("this machine cannot use its graphics card for this right now, so "
           "nothing was decoded.", file=sys.stderr)
+    # A card Windows has STOPPED (code 43) is fixable in seconds by the person;
+    # say so before offering the slower road (2026-12-09, gpu_state docstring).
+    for sentence in gpu_state.advice(gpu_state.stopped_cards()):
+        print(sentence, file=sys.stderr)
     print("it can run on the processor instead: same words, several times "
           "slower.", file=sys.stderr)
     if ns.if_no_gpu == "cpu":
@@ -1021,6 +1034,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 print(f"  ({e.subject})", file=sys.stderr)
                 if e.subject in _SUBJECT_SENTENCES:
                     print(f"  {_SUBJECT_SENTENCES[e.subject]}", file=sys.stderr)
+                if e.subject == OUT_OF_MEMORY:
+                    print(f"  now: {gpu_state.host_note()}", file=sys.stderr)
         return 2
     except (detectors.DetectError, ValueError) as e:
         # The product's own refusals carry their reason in the message ON PURPOSE:

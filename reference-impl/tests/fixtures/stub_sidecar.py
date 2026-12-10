@@ -25,6 +25,7 @@ is a property worth keeping rather than loosening for a fixture.
     silent          emit nothing at all, then sleep (the unexplained stall)
     no_gpu          fail at load with `compute-unsupported`, the one engine
                     failure a person is asked to answer (A-22)
+    oom             fail at load with `out-of-memory` (I-21)
     crash           raise after `segments` segments
     slots           how many language slots to emit (default 2)
     slot_langs      the exact per-slot language codes, e.g. ["zh", "ms"]
@@ -111,6 +112,12 @@ def main() -> int:
     # child decides this by asking ctranslate2 what the machine supports; the stub
     # is told, because the point of the stub is the PARENT's and the CLI's
     # behaviour after the event, which must not need a GPU to be absent to test.
+    if stub.get("oom"):
+        emit("phase", phase="load-model", model="stub")
+        print("RuntimeError: stub ran out of memory", file=sys.stderr, flush=True)
+        emit("error", code="out-of-memory", phase="load-model", kind="RuntimeError")
+        return 1
+
     if stub.get("no_gpu"):
         emit("phase", phase="load-model", model="stub")
         print("ValueError: stub refuses this compute type",

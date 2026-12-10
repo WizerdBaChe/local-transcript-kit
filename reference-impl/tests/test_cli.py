@@ -425,6 +425,9 @@ def _no_gpu_cli(tmp_path, monkeypatch):
                             script=STUB, python=None, **kw)
 
     monkeypatch.setitem(cli.VERBS, "decode", via_stub)
+    # the stub machine's card is healthy; tests that want a stopped one patch it again
+    from ltm.ui import gpu_state
+    monkeypatch.setattr(gpu_state, "_query_windows", lambda: "[]")
     audio = tmp_path / "訪談 2026.m4a"
     audio.write_bytes(b"not really audio")
     root = str(tmp_path / "TranscriptDesk")
@@ -521,6 +524,36 @@ def test_without_a_terminal_it_prints_the_way_to_consent_instead_of_guessing(
     assert [c.get("device") for c in calls] == ["auto", "auto", "cpu"]
 
     assert cli.main(["--root", root, "decode", run, "--if-no-gpu", "fail"]) == 2
+
+
+def test_a_stopped_card_puts_its_restart_line_before_the_processor_offer(
+        tmp_path, monkeypatch, capsys):
+    """2026-12-09: the card was in code 43 and the pause only offered the processor.
+
+    Positive: a stopped NVIDIA card (the shape Windows printed that day) puts the
+    exact `pnputil /restart-device` line in the pause, before the offer, still in a
+    person's words; a yes still decodes on the processor. Negative: a healthy card
+    adds nothing. The asserted value is the presence of the restart line, both sides.
+    """
+    import test_gpu_state as g
+    from ltm.ui import gpu_state
+
+    root, calls = _no_gpu_cli(tmp_path, monkeypatch)
+    run = json.loads(capsys.readouterr().out)["run"]
+    monkeypatch.setattr(gpu_state, "_query_windows", g._stopped)
+    monkeypatch.setattr(sys, "stdin", _Tty("y\n"))
+    assert cli.main(["--root", root, "decode", run]) == 0
+    err = capsys.readouterr().err
+    assert f'pnputil /restart-device "{g.NV_ID}"' in err
+    assert err.index("pnputil") < err.index("processor instead")
+    for jargon in ("float16", "int8", "compute", "ctranslate2", "cuda"):
+        assert jargon not in err.lower(), f"{jargon!r} is not a person's word"
+    assert [c.get("device") for c in calls] == ["auto", "cpu"]
+
+    monkeypatch.setattr(gpu_state, "_query_windows", lambda: g.REAL_OK)
+    monkeypatch.setattr(sys, "stdin", _Tty("n\n"))
+    cli.main(["--root", root, "decode", run])
+    assert "pnputil" not in capsys.readouterr().err
 
 
 def test_under_json_the_refusal_is_data_and_no_question_is_asked(

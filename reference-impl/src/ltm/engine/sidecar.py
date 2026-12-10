@@ -188,6 +188,95 @@ def compute_unsupported(exc: BaseException, device: str,
     return True
 
 
+def model_bytes(model_path) -> int | None:
+    """Size of the weights file the load has to hold, or None if it cannot be read."""
+    try:
+        return pathlib.Path(model_path, "model.bin").stat().st_size
+    except (OSError, TypeError):
+        return None
+
+
+def free_host_bytes() -> int | None:
+    """Memory a new allocation can still be committed against (Windows), or None.
+
+    The commit limit, not free physical memory: I-21's `mkl_malloc` failure came with
+    1,279 MB physical free but 86.8 of 89.2 GB committed, and it is the commit that a
+    new allocation is refused against.
+    """
+    if sys.platform != "win32":
+        return None
+    import ctypes                                       # noqa: PLC0415
+
+    class _Status(ctypes.Structure):
+        _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                    ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                    ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                    ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                    ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+    s = _Status()
+    s.dwLength = ctypes.sizeof(_Status)
+    try:
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(s)):
+            return None
+    except (AttributeError, OSError):
+        return None
+    return int(s.ullAvailPageFile)
+
+
+def free_gpu_bytes() -> int | None:
+    """Free memory on the first CUDA card as `nvidia-smi` reports it, or None."""
+    import subprocess                                   # noqa: PLC0415
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=memory.free",
+                            "--format=csv,noheader,nounits"],
+                           capture_output=True, timeout=10)
+        if r.returncode != 0:
+            return None
+        return int(r.stdout.decode("ascii", "replace").split()[0]) * 2**20
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+
+
+def loads_on_gpu(device: str) -> bool | None:
+    """Where the model went: `auto` means the GPU when ctranslate2 sees one."""
+    if device in ("cuda", "cpu"):
+        return device == "cuda"
+    try:
+        import ctranslate2                              # noqa: PLC0415
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
+def out_of_memory(exc: BaseException, need: int | None, free: int | None) -> bool:
+    """Is this failure "the memory the model needs is not there"? (I-21)
+
+    **Measured, never read off the exception's wording** -- the same rule as
+    `compute_unsupported` (INV-14). Two observations count: the exception's TYPE is
+    `MemoryError` (Python's own out-of-memory class), or, measured right after the
+    failure, the memory left where the model was going (the GPU's free memory, or the
+    host's remaining commit) is smaller than the weights file it had to hold.
+
+    Every uncertainty answers `False` -- the size unreadable, the free memory
+    unreadable -- and the failure reports as `crashed`, as before. A false here costs
+    a vaguer sentence; a false TRUE would send a person to close programs over a
+    real bug.
+    """
+    if isinstance(exc, MemoryError):
+        return True
+    if need is None or free is None:
+        return False
+    return free < need
+
+
+def measure_memory(device: str, model_path) -> tuple[int | None, int | None]:
+    """(bytes the weights need, bytes free where they were going), each None when unread."""
+    gpu = loads_on_gpu(device)
+    if gpu is None:
+        return model_bytes(model_path), None
+    return model_bytes(model_path), (free_gpu_bytes() if gpu else free_host_bytes())
+
+
 class LanguageSetModel:
     """The ctranslate2 Whisper model, with `detect_language` narrowed to a set (I-28).
 
@@ -405,8 +494,19 @@ def main(argv: list[str]) -> int:
         # the difference between "the child died, go read a file" and "this
         # machine cannot do this arithmetic, and here is the one that it can" --
         # the second is a question worth asking a person, the first is not.
-        code = ("compute-unsupported"
-                if compute_unsupported(e, device, compute_type) else "crashed")
+        # The second measured code (I-21, user 2026-12-09: 「這樣才是可維修，不能靜默
+        # 失效」): a model that could not fit is a machine state a person can fix
+        # (close what holds the memory), not a crash to read a file about. Measured
+        # after the failure, so the numbers describe the machine as it is now.
+        need, free = measure_memory(device, request.get("model_path"))
+        if compute_unsupported(e, device, compute_type):
+            code = "compute-unsupported"
+        elif out_of_memory(e, need, free):
+            code = "out-of-memory"
+        else:
+            code = "crashed"
+        print(f"memory: model needs {need} bytes, {free} bytes free where it loads "
+              f"(None = not readable)", file=sys.stderr, flush=True)
         emit(EV_ERROR, code=code, phase=phase, kind=type(e).__name__)
         return 1
 

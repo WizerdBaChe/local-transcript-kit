@@ -27,6 +27,7 @@ import pytest
 from ltm.core.progress import Cancellation, MAX_GAP_SECONDS, ProgressError
 from ltm.engine import contract, runner
 from ltm.engine.channel import FileChannel, StdoutChannel
+from ltm.ui import gpu_state
 from ltm.engine.contract import EngineFailure, EngineRequest
 
 STUB = pathlib.Path(__file__).parent / "fixtures" / "stub_sidecar.py"
@@ -1112,15 +1113,23 @@ def test_one_real_decode_through_the_real_sidecar():
         # (A-22). The product itself gained that answer, so a test that still
         # matched on prose would be exercising a path nothing else takes.
         if e.failure.code != "compute-unsupported":
-            raise
+            # I-21: the verdict stays red, but the host's state is printed beside it, so
+            # "the machine could not load the model" no longer reads as "the product broke"
+            raise AssertionError(f"the real child failed: {e.failure.code} during "
+                                 f"{e.failure.phase}; host: {gpu_state.host_note()}") from e
         seen.clear()
         arithmetic = "int8"
-        result = runner.run(EngineRequest(audio=str(clip), language="zh",
-                                          multilingual=False,
-                                          duration_seconds=60.0,
-                                          heartbeat_seconds=0.4,
-                                          compute_type="int8", device="cpu"),
-                            on_progress=seen.append)
+        host = gpu_state.host_note()
+        try:
+            result = runner.run(EngineRequest(audio=str(clip), language="zh",
+                                              multilingual=False,
+                                              duration_seconds=60.0,
+                                              heartbeat_seconds=0.4,
+                                              compute_type="int8", device="cpu"),
+                                on_progress=seen.append)
+        except runner.EngineError as e2:
+            raise AssertionError(f"the processor fallback failed too: {e2.failure.code} "
+                                 f"during {e2.failure.phase}; host: {host}") from e2
 
     assert result.segments, "the real engine produced no segments"
     assert result.condition_on_previous_text is False, "E-1, end to end"
@@ -1133,7 +1142,7 @@ def test_one_real_decode_through_the_real_sidecar():
           f"{len(seen)} progress events, worst gap {worst:.2f}s"
           + ("" if arithmetic == "float16" else
              "  -- float16 was refused by this machine, so the DEFAULT "
-             "configuration is NOT what ran"))
+             "configuration is NOT what ran; host: " + host))
 
 
 @pytest.mark.real_sidecar

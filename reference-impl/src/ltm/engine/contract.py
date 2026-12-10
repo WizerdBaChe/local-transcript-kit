@@ -310,6 +310,13 @@ class EngineFailure:
              # from a message is a theory about what went wrong, which is the one
              # thing this set forbids (A-22).
              "compute-unsupported",
+             # Observable for the same reason (I-21, user 2026-12-09): the exception
+             # is Python's `MemoryError`, or the child measured, right after the
+             # failure, less free memory where the model was going (GPU free memory,
+             # or the host's remaining commit) than the weights file it had to hold.
+             # Before this code a machine with no memory left read as `crashed`,
+             # exactly like the product being broken.
+             "out-of-memory",
              # A cancel this parent ASKED for, answered by the child stopping.
              # It used to come back as `exited`, which is indistinguishable from
              # the engine dying -- so a person who pressed cancel was told their

@@ -297,7 +297,8 @@ consumer never has to ask which fields are booleans wearing integer clothes.
 | `token-layer-absent` | word-level alignment was required and milestone 1 has no token layer. **Nothing was written** |
 | `grant-missing` | `cite` without a valid authorisation record. **Nothing was written** |
 | `engine-failed` | the sidecar did not finish; `subject` is the engine failure code |
-| `engine-failed` / `compute-unsupported` | **the one engine failure an agent should answer rather than report.** This machine cannot do the arithmetic that was asked for — almost always `float16` with no usable GPU. Call `decode` again with `compute_type="int8", device="cpu"`: same transcript, several times slower. That second call IS the consent; there is no prompt on this face and no automatic fallback anywhere. The code is a measured capability (the child asks ctranslate2 what this machine supports), never a reading of an error message |
+| `engine-failed` / `compute-unsupported` | **the one engine failure an agent should answer rather than report.** This machine cannot do the arithmetic that was asked for — almost always `float16` with no usable GPU. Call `decode` again with `compute_type="int8", device="cpu"`: same transcript, several times slower. That second call IS the consent; there is no prompt on this face and no automatic fallback anywhere. The code is a measured capability (the child asks ctranslate2 what this machine supports), never a reading of an error message. **On Windows, ask why before falling back:** `python -m ltm.ui.gpu_state` (read-only, JSON) says whether Windows has STOPPED the NVIDIA card (e.g. Device Manager code 43) and gives the `pnputil /restart-device` line; a stopped card is the person's to restart as administrator (tell them the line, never run it), an absent or asleep one is not. `determined: false` means the state could not be read, not that the card is fine |
+| `engine-failed` / `out-of-memory` | the machine did not have the memory the model needs: the exception was `MemoryError`, or the child measured, right after the failure, less free memory where the model was going (GPU free memory, or the host's remaining commit) than the weights file. **Report it to the person, do not retry in a loop**: they free memory (close programs), then the same call is worth making again. `python -m ltm.ui.gpu_state` reads the card's state; the child's stderr file carries the two numbers. Measured, never read off the error text |
 | `cancelled` | cancelled; partial output discarded, nothing written |
 
 The run id is never echoed into a refusal: it is a filename plus a hash, so it can
@@ -306,7 +307,8 @@ be CJK or contain spaces, and `subject` is an `Identifier`.
 Engine failure codes (`EngineFailure.CODES`) name **what was observed**, never a
 guessed cause: `silent`, `exited`, `crashed`, `unparsable`, `no-report`,
 `interpreter-missing`, `audio-missing`, `model-missing`, `vad-kept-impossible`,
-`probe-missing`, `probe-failed`, `compute-unsupported`, `cancelled`. `silent`
+`probe-missing`, `probe-failed`, `compute-unsupported`, `out-of-memory`,
+`cancelled`. `silent`
 means no output before the deadline and carries no theory about why.
 (`compute-unsupported` was missing from this list while the table ten lines above
 already gave it a row of its own -- one file contradicting itself, found in

@@ -380,3 +380,8 @@ python -m ltm agent register --target agents-md --remove    # 拿掉，檔案回
 它會**拒絕並且什麼都不寫**，不會自作主張幫你修。
 
 架構與管線在 [`docs/architecture-2026-09-09.md`](docs/architecture-2026-09-09.md)。
+
+其他資料夾：
+
+- `skill/`：給 Claude Code 的 skill 定義（`SKILL.md`），說明何時、如何呼叫 `ltm`。
+- `tools/`：設計期儀器，檢查 PIM 等文件的結構與案例處置，不是產品原始碼（細節見 `tools/README.md`）。
