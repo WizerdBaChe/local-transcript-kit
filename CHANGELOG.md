@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (docs only, on `main`)
+
+- README, README.en and DEVELOPER: a bash version of the no-engine demo for Linux/macOS (`export PYTHONPATH`,
+  `python3`), what the review-page URL does (random port, one-time `?t=` token swapped for a cookie, so curl sees a
+  303), and how to stop a background `serve`. The "not tested outside Windows" line now says what did run:
+  the no-engine demo and `verify/run_controls.py` (6/6) on Ubuntu 24.04 + Python 3.12.3, recorded in
+  `verify/linux_cold_run.txt`. Transcription and `setup-runtime.ps1` remain Windows-only. No code changed; the
+  install prompt still pins v1.2.0.
+
 ## v1.2.0 — 2026-12-10
 
 Re-cut from the origin `local-transcript-maker` at commit `04d8513` (v1.1.1 and v1.1.2 were `bf469ec`). The origin

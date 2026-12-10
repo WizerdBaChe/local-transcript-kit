@@ -64,6 +64,16 @@ python -m ltm --root docs/assets/demo/desk plan narration-6c80e41d
 python -m ltm.ui.serve --root docs/assets/demo/desk --read-only
 ```
 
+Linux / macOS (bash; a stock Ubuntu has only `python3`):
+
+```bash
+export PYTHONPATH="reference-impl/src"
+python3 -m ltm --root docs/assets/demo/desk plan narration-6c80e41d
+python3 -m ltm.ui.serve --root docs/assets/demo/desk --read-only
+```
+
+The second command prints a URL on `127.0.0.1` with a different port each launch and a one-time `?t=` token; opening it swaps the token for a cookie and redirects to `/` (curl alone sees a 303). Ctrl-C ends it; if you started it in the background, use `kill`. This no-engine path and `verify/run_controls.py` ran on Ubuntu 24.04 + Python 3.12.3, 6/6 passing: [`verify/linux_cold_run.txt`](verify/linux_cold_run.txt).
+
 ### Transcribe your own recording
 
 ```powershell
@@ -153,7 +163,7 @@ flowchart LR
 - **Script matching is one-directional:** a glossary term written in Simplified-only characters is passed over and counted; characters that are also Traditional (后, 系, 价) still flag, a deliberate trade-off. `script-switch` only tells you where the script changed; it neither converts nor judges.
 - **Two decodes of one file differ** (GPU float16 is not bit-reproducible); do not re-run to "confirm".
 - **Less test coverage than the origin:** the detector calibration tests need the author's measured real recordings (other people's speech, not publishable); 12 modules are not collected here and are named in the run.
-- **Tested on Windows 11 + Python 3.12 only.** The engine needs a ~3.1 GB model; a GPU is optional (CPU is several times slower).
+- **Transcription is tested on Windows 11 + Python 3.12 only** (the no-engine demo and controls also ran on Ubuntu 24.04). The engine needs a ~3.1 GB model; a GPU is optional (CPU is several times slower).
 - **Catches careless changes, not an adversary.** The review page binds to 127.0.0.1 with a per-launch token; it is a single-user tool. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 - **LLM correction is off by default** and not part of this acceptance; it sends suspicious sentences off the machine, so it asks every time.
 

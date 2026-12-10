@@ -74,7 +74,7 @@ run narration-6c80e41d revision r002
 - **讓 agent 幫你跑**：`ltm agent guide` 印出呼叫契約；`ltm agent register` 在你指定的設定檔裡寫一段指路文字（只寫在兩個標記之間）。
 - **記下錄音從哪裡來**：`ltm intake <檔案> --from-url <網址>` 只記錄、不連網，`ltm show` 會印出來。
 
-**不適合**：要它保證字字正確（它只標可疑處）；即時字幕；說話者分離（沒有）；Windows 以外的系統（沒測過）。
+**不適合**：要它保證字字正確（它只標可疑處）；即時字幕；說話者分離（沒有）；在 Windows 以外的系統轉寫（語音引擎的安裝只有 Windows 版；不裝引擎的示範和驗收在 Ubuntu 上跑過，見下方）。
 
 ## 用法
 
@@ -100,7 +100,15 @@ python -m ltm --root docs/assets/demo/desk plan narration-6c80e41d
 python -m ltm.ui.serve --root docs/assets/demo/desk --read-only
 ```
 
-第一行印出上面那 15 則；第二行打開校讀頁（只綁本機 `127.0.0.1`，Ctrl-C 關掉後網址就失效）。
+Linux／macOS（bash；Ubuntu 預設只有 `python3`）：
+
+```bash
+export PYTHONPATH="reference-impl/src"
+python3 -m ltm --root docs/assets/demo/desk plan narration-6c80e41d
+python3 -m ltm.ui.serve --root docs/assets/demo/desk --read-only
+```
+
+第一行印出上面那 15 則；第二行印出一個網址並打開校讀頁。網址只綁本機 `127.0.0.1`，埠號每次不同，後面帶一次性的 `?t=` 權杖：打開時權杖會換成 cookie、轉到 `/`（用 curl 打只會看到 303）。Ctrl-C 關掉後網址就失效；放到背景跑的話用 `kill` 關。不裝引擎的這段和 `verify/run_controls.py` 在 Ubuntu 24.04 + Python 3.12.3 上跑過、6/6 通過，紀錄在 [`verify/linux_cold_run.txt`](verify/linux_cold_run.txt)。
 
 ### 轉寫你自己的錄音
 

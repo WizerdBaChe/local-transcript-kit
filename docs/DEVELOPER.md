@@ -66,7 +66,7 @@ README 的流程圖由 `docs/assets/build_assets.py` 的 `FLOW` 表畫出；每�
 
 ## 環境
 
-- Windows 11、Python 3.12（實測 3.12.7）。產品本體不需要任何第三方套件；測試需要 pytest（`verify/requirements.txt` 固定 9.1.1）。
+- Windows 11、Python 3.12（實測 3.12.7）；不裝引擎的示範和驗收另在 Ubuntu 24.04、Python 3.12.3 跑過（[`verify/linux_cold_run.txt`](../verify/linux_cold_run.txt)，bash 寫法見 README）。產品本體不需要任何第三方套件；測試需要 pytest（`verify/requirements.txt` 固定 9.1.1）。
 - 轉寫需要：`setup-runtime.ps1` 建的 `reference-impl/runtime/`（faster-whisper 1.2.1＋PyAV 17.0.0、約 3.1 GB 模型；PyAV 19 起 faster-whisper 1.2.1 讀不了檔，所以固定版本）與 PATH 上的 `ffprobe`。
 - 環境變數：`LTM_ROOT`（輸出根目錄）、`LTM_SIDECAR_PYTHON`、`LTM_MODEL_DIR`（引擎位置，預設在 runtime/ 底下）。
 - 重產 README 圖：另外需要 playwright + chromium（`verify/requirements.txt` 裡註解掉的那行）。
@@ -99,7 +99,7 @@ README「限制」一節是摘要，這裡列全部：
 - 詞表比對的繁簡規則是單向的（v1.1.0）：寫成簡體專用字的詞表詞會略過並計數，示範 run 因此從 27 則（r001）變 15 則（r002）；但詞表詞裡含 后、系、价 這類也是繁體字的字時，簡體寫法仍會被當成音近字標出，這是刻意的取捨。留下的 15 則裡仍可能有誤報（例如「研究系统」對「舊系統」）。`script-switch` 只標段落，不轉換、不判斷對錯。
 - 12 個測試模組需要原作者的量測錄音與完整規格，公開版不收集（K1 會列名）；偵測器門檻的校正在這裡沒有重驗。
 - GPU float16 解碼不是位元可重現；兩次 decode 結果不同是預期的。
-- 只在 Windows 11 + Python 3.12 實測。`setup-runtime.ps1` 依賴 PyPI 與 Hugging Face 上的檔案持續存在；檔案變了會在 SHA-256 檢查失敗。
+- 轉寫只在 Windows 11 + Python 3.12 實測（不裝引擎的示範和驗收另在 Ubuntu 24.04 跑過）。`setup-runtime.ps1` 依賴 PyPI 與 Hugging Face 上的檔案持續存在；檔案變了會在 SHA-256 檢查失敗。
 - 測試防粗心，不防刻意繞路；校讀頁只綁本機並每次換權杖，但這是單機單人工具。
 - `reference-impl/CLAUDE.md`、`reference-impl/README.md` 是原作者寫給自己的文件，引用了沒附的紀錄（`verify/unshipped_paths.txt`）。
 
