@@ -1,14 +1,13 @@
 # Fresh-clone acceptance run, 2026-12-10 (v1.2.0 candidate)
-# Clone of commit 6704a39 (the release-prep commit; later commits touch only this record) into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
+# Clone of commit 476253d (the head when the run was made; the only change after it is this record) into a new scratch folder; HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at an
 # empty folder beside it; LTM_ROOT unset. reference-impl/runtime/ absent (no speech engine, no weights).
 # Run A: plain. Run B: the three optional dependencies blocked with _control/_lib/block_imports.py (--block playwright,opencc,pypinyin
 # --hide-exe mfp; its --probe lines are pasted below, each module BLOCKED and a control module IMPORTED), then the same controls command run under that block.
 # The controls start their child processes with their own environment, so the block covers the launcher, not the children; the product itself imports none of them
-# (tests/test_layering.py, K2). playwright is only for docs/assets/build_assets.py; media-fetch-read-kit is replaced by verify/fixtures/.
+# outside ltm/ui/ (tests/test_layering.py, K2). playwright is only for docs/assets/build_assets.py; media-fetch-read-kit is replaced by verify/fixtures/.
 # Command: python -X utf8 verify/run_controls.py <scratch>   (exit 0 both times)
-# Run C: verify/check_runtime_av.py in the clone with the launching interpreter (it has PyAV 17.0.0 installed);
-# its two-sided record (19.0.2 vs 17.0.0) is verify/av_pin_run.txt. setup-runtime.ps1 is unchanged since v1.1.2 and was not re-run.
-# One earlier local control run on this date (not in the clone) reported 1 failure in K1; this transcript is the clean-clone run and it has 0 failed.
+# setup-runtime.ps1 and verify/check_runtime_av.py are unchanged since v1.1.2 (their record is verify/av_pin_run.txt) and were not re-run in this transcript.
+# One earlier local control run on this date (not in a clone) reported 1 failure in K1 without naming the test; K1 now prints failing node ids. This transcript has 0 failed.
 
 ## Run A (plain)
 ENV  python 3.12.7, pytest 9.1.1
@@ -39,7 +38,3 @@ PASS K6 script rules on the demo: glossary findings 15 with the rule (passed ove
 SUMMARY: 6/6 controls pass
 block_imports: child exit 0
 exitB=0
-
-## Run C (PyAV check in the clone)
-PASS  PyAV 17.0.0: av.open(metadata_errors=...) works, 2 audio frame(s) decoded
-exit=0
