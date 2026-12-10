@@ -83,7 +83,7 @@ run narration-6c80e41d revision r002
 把下面這段貼給 Claude Code（或其他能讀檔、跑 Python 的 agent）：
 
 ```text
-請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.2 的 AGENTS.md（固定用 v1.1.2 這個版本，不要用 main），照它的步驟：
+請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.2.0 的 AGENTS.md（固定用 v1.2.0 這個版本，不要用 main），照它的步驟：
 1. 先跑 verify/run_controls.py，把結果和 verify/controls_run.txt 對照後告訴我；
 2. 告訴我語音引擎要下載多少東西、放在哪裡，等我確認再跑 setup-runtime.ps1；
 3. 確認後設定好 ltm，並用 `ltm agent register --dry-run` 給我看它要寫什麼。
@@ -147,7 +147,14 @@ flowchart LR
 
 </details>
 
-## 這版有什麼（v1.1.2）
+## 這版有什麼（v1.2.0）
+
+- **新增：「記憶體不夠」有自己的錯誤碼 `out-of-memory`**。以前電腦剩的記憶體放不下語音模型時，只會回 `crashed`，看起來和程式壞掉一樣。現在只在「量到」的情況下才給這個碼：例外本身是 Python 的 `MemoryError`，或失敗後量到模型要放的地方（顯示卡剩餘記憶體，或 Windows 剩餘的可承諾記憶體）比權重檔還小；量不到就照舊回 `crashed`。命令列會說要關掉什麼並印出現在剩多少，審閱頁有自己的句子，agent 只拿到代碼、沒有文字。
+- **新增：`python -m ltm.ui.gpu_state`**，唯讀地回報 Windows 是不是把 NVIDIA 顯示卡停掉了（裝置管理員代碼 43）。`decode` 找不到可用的顯示卡時，命令列會先印出停用卡的重新啟動指令再問要不要改用處理器；它只印、從不代為執行。
+- 驗收照舊 6 項全過，隨包測試 539 項通過（v1.1.2 是 520）。新程式只用注入讀數的單元測試驗過，沒有在真的記憶體不足或顯卡被停用的機器上跑過。
+- 還沒解決（來源專案也還開著）：`--json` 的拒絕回應仍只有 `code` 和 `subject`；命令列 `engine-failed` 的句子仍沒有寫出 stderr 檔案在哪。完整清單見 [`CHANGELOG.md`](CHANGELOG.md)。
+
+### v1.1.2 帶進來的
 
 - **修正：照說明新裝的語音環境，一轉寫就當掉**。`setup-runtime.ps1` 原本只固定 faster-whisper 1.2.1，它依賴的影音解碼套件 PyAV 沒設上限，所以會自動裝到最新版。PyAV 19 拿掉了 faster-whisper 讀檔時會用到的一個參數，所以 `decode` 一開檔就失敗，錯誤是 `TypeError: open() got an unexpected keyword argument 'metadata_errors'`（一位使用者實際安裝時回報；我們在只裝 PyAV 19.0.2 的環境重現了同一個錯誤）。現在腳本把 PyAV 固定在 17.0.0（作者實際在用的版本），裝完還會檢查版本。程式本體沒有改。已經裝好的人：跑 `reference-impl\runtime\asr-py\Scripts\python.exe -m pip install "av==17.0.0"`（一定要用這個直譯器，用系統的 `python` 會裝錯地方），再用同一個直譯器跑 `verify\check_runtime_av.py` 確認印出 PASS；不用重新下載模型。
 

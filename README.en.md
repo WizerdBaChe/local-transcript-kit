@@ -47,7 +47,7 @@ The glossary that produced it: `docs/assets/demo/lexicon-campus-systems.json` (1
 ### Hand it to your agent
 
 ```text
-Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.2 (pin v1.1.2, not main) and follow it:
+Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.2.0 (pin v1.2.0, not main) and follow it:
 1. run verify/run_controls.py and compare it with verify/controls_run.txt, then tell me;
 2. tell me what the speech engine will download and where, and wait for my yes before setup-runtime.ps1;
 3. then set up ltm and show me `ltm agent register --dry-run`.
@@ -109,7 +109,14 @@ flowchart LR
 
 </details>
 
-## What's new (v1.1.2)
+## What's new (v1.2.0)
+
+- **New: running out of memory has its own failure code, `out-of-memory`.** A machine without room for the speech model used to report `crashed`, which reads like a broken product. The code is set only on a measurement: the exception is Python's `MemoryError`, or, right after the failure, the free memory where the model was going (GPU free memory, or the host's remaining commit) is smaller than the weights file. Anything unreadable stays `crashed`. The CLI says what to free and how much is free now, the review page has its own sentence, an agent gets the code and no prose.
+- **New: `python -m ltm.ui.gpu_state`**, a read-only reading of whether Windows has stopped the NVIDIA card (Device Manager code 43). When `decode` finds no usable GPU, the CLI first prints the restart command for a stopped card, then offers the processor; it prints the command and never runs it.
+- Acceptance unchanged at 6/6; the shipped suite has 539 passing tests (v1.1.2: 520). The new code is covered by unit tests with injected readings only; it has not been run on a machine that is actually out of memory or has a stopped card.
+- Still open (also open at the origin): the `--json` refusal carries only `code` and `subject`, and the CLI's `engine-failed` sentence still does not say where the stderr file is. Full list in [`CHANGELOG.md`](CHANGELOG.md).
+
+### Carried from v1.1.2
 
 - **Fix: a speech runtime built as documented failed at decode.** `setup-runtime.ps1` pinned faster-whisper 1.2.1 but not PyAV, which faster-whisper requires without an upper bound, so a new install got the latest PyAV. PyAV 19 removed an argument faster-whisper passes when it opens a file, and `decode` failed when opening the file with `TypeError: open() got an unexpected keyword argument 'metadata_errors'` (reported by a user from a real install; reproduced here in a venv holding PyAV 19.0.2). The script now pins PyAV 17.0.0 (the version the author decodes with) and checks it after installing. The product code is unchanged. Already installed: run `reference-impl\runtime\asr-py\Scripts\python.exe -m pip install "av==17.0.0"` (that interpreter, not the system `python`, or the fix lands in the wrong place), then `verify\check_runtime_av.py` with the same interpreter should print PASS; the model does not need downloading again.
 

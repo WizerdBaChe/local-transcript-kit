@@ -1,5 +1,37 @@
 # Changelog
 
+## v1.2.0 — 2026-12-10
+
+Re-cut from the origin `local-transcript-maker` at commit `04d8513` (v1.1.1 and v1.1.2 were `bf469ec`). The origin
+range `bf469ec..04d8513` has 22 commits; they change 10 shipped files and add 3 (`src/ltm/ui/gpu_state.py`,
+`tests/test_gpu_state.py`, `tests/test_out_of_memory.py`), so `reference-impl/` now has 101 files (was 98). The rest
+of the range is origin-only design and evaluation records that are not shipped (a Cohere Transcribe 2.0 measurement
+round, a sherpa-onnx evaluation, prior-art notes, a speaker-diarization note, proposals); the five new origin
+documents the shipped notes name are listed in `verify/unshipped_paths.txt`.
+
+- New: engine failure code `out-of-memory`. A machine with no memory left for the speech model used to report as
+  `crashed`, the same as the product being broken. The code is set only on a measurement: the exception is Python's
+  `MemoryError`, or, measured right after the failure, the free memory where the model was going (GPU free memory
+  from `nvidia-smi`, or the host's remaining commit on Windows) is smaller than the weights file. Anything unreadable
+  stays `crashed`. The CLI says what to free and prints how much is free now; the review page has its own sentence;
+  an agent gets the code with no prose (`reference-impl/src/ltm/AGENTS.md` error table).
+- New: `python -m ltm.ui.gpu_state`, a read-only JSON reading of whether Windows has stopped the NVIDIA card
+  (Device Manager code 43). When `decode` finds no usable GPU, the CLI now prints the exact restart command for a
+  stopped card before offering the processor; it never runs the command. `determined: false` means the state could
+  not be read.
+- Changed: the review page shows a sentence for `out-of-memory` and `compute-unsupported` instead of the generic
+  "the terminal has the engine's words"; a real-engine test failure now prints the host's state beside it.
+- Docs in `reference-impl/`: the README names `skill/` and `tools/`; `CLAUDE.md` indexes the new origin records.
+- Tests: the shipped suite is 539 passed, 5 skipped (v1.1.2: 520), acceptance controls 6/6, `verify/controls_run.txt`.
+  The new code is covered by unit tests with injected readings; it was not run on a machine that is out of memory
+  or has a stopped card (`docs/EVIDENCE.md`).
+- Kit: `docs/EVIDENCE.md` now writes the `setup-runtime.ps1` line cites with the file name each time, so the cite
+  checker resolves them.
+- Not changed, still open at the origin: the `--json` refusal carries only `code` and `subject` (the failure detail
+  is not in it), and the CLI's `engine-failed` sentence ("See the stderr file it names") still names no file. This range does
+  not close either: the closed response schema (`agentapi/schema.py`) is untouched, `cli.py:77` is unchanged, and
+  the new `out-of-memory` sentence prints a free-memory line, not a file path.
+
 ## v1.1.2 — 2026-12-06
 
 Kit-only fix; `reference-impl/` is unchanged (still the origin `local-transcript-maker` at `bf469ec`; the

@@ -4,7 +4,7 @@
 > of a transcript that should not be trusted, and why: repeats, decoder self-reported anomalies, sound-alikes of
 > glossary terms (plus an opt-in detector for runs of the unexpected Chinese script). Standard-library Python
 > product, no network, no LLM call, revisions never overwritten.
-> Release v1.1.2: https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.1.2
+> Release v1.2.0: https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.2.0
 
 ## Read-only route (no execution needed)
 

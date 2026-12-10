@@ -1,10 +1,10 @@
-# BUILD-SPEC — local-transcript-kit v1.1.2
+# BUILD-SPEC — local-transcript-kit v1.2.0
 
 Machine-read. The human overview is `../README.md`; the builder guide is `DEVELOPER.md`.
 
 ## 1. What this pack is
 
-A share pack of `ltm` (origin project `local-transcript-maker`, commit `bf469ec`; v1.1.0 was cut at `e473403`, v1.0.0 at `0e3728c`), a standard-library Python
+A share pack of `ltm` (origin project `local-transcript-maker`, commit `04d8513`; v1.1.1/v1.1.2 were cut at `bf469ec`, v1.1.0 at `e473403`, v1.0.0 at `0e3728c`), a standard-library Python
 CLI plus local review page that transcribes a recording with faster-whisper in a separate interpreter and marks
 the transcript spans that should not be trusted. The pack adds acceptance controls, an engine setup script, the
 optional media-fetch-read-kit recipe, and README pictures rebuilt from a real run.

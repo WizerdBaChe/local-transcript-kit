@@ -1,5 +1,5 @@
 # Origin paths that shipped text cites but this repository does not ship. One path per line, a tab, a reason class.
-# Paths only, no content. Produced by the maintainer's path census against the origin (local-transcript-maker @ 0e3728c, 2026-11-22; amended for e473403, 2026-11-23; re-run for bf469ec, 2026-12-04, one path added).
+# Paths only, no content. Produced by the maintainer's path census against the origin (local-transcript-maker @ 0e3728c, 2026-11-22; amended for e473403, 2026-11-23; re-run for bf469ec, 2026-12-04, one path added; re-run for 04d8513, 2026-12-10, five paths added).
 # Reason classes:
 #   measured-evidence  a measurement of the author's real recordings (other people's speech), or a script that produced one;
 #                      the code comments cite it as the source of a constant; tests that need it are not collected here
@@ -64,3 +64,8 @@ src/ltm/detect/score.py	shipped-short-form [reference-impl/src/ltm/detect/score.
 src/ltm/ui/read.py	shipped-short-form [reference-impl/src/ltm/ui/read.py]
 tools/burnsub_lexicon.py	origin-tool
 tools/pim_struct_check.py	origin-tool
+docs/cohere-eval-2026-12-09.md	origin-history
+docs/cohere-eval-prereg-2026-12-09.md	origin-history
+docs/prior-art-cohere-transcribe-2-2026-12-09.md	origin-history
+docs/prior-art-speaker-diarization-2026-12-09.md	origin-history
+tools/README.md	origin-tool
