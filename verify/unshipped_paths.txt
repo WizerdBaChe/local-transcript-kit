@@ -69,3 +69,10 @@ docs/cohere-eval-prereg-2026-12-09.md	origin-history
 docs/prior-art-cohere-transcribe-2-2026-12-09.md	origin-history
 docs/prior-art-speaker-diarization-2026-12-09.md	origin-history
 tools/README.md	origin-tool
+docs/evidence/divergence_probe_2026-10-22.py	measured-evidence
+docs/evidence/divergence_probe_2026-10-22.txt	measured-evidence
+docs/evidence/divergence_blockwise_2026-10-22.py	measured-evidence
+docs/evidence/divergence_blockwise_2026-10-22.txt	measured-evidence
+docs/evidence/divergence_gold_lab2_2026-10-22.py	measured-evidence
+docs/evidence/divergence_gold_lab2_2026-10-22.txt	measured-evidence
+docs/cohere-eval-prereg-addendum-fa-2026-12-09.md	origin-history

@@ -33,7 +33,10 @@
   bypasses the verbs), not an adversary. One user on one machine.
 - **What was run:** Windows 11, Python 3.12.7, pytest 9.1.1. `verify/controls_run.txt`: 6/6 controls; the shipped
   suite 539 passed, 5 skipped, 12 modules not collected because they need records that are not shipped (measured
-  real recordings, the full build spec). The speech engine was NOT run by the controls; the demo run in
+  real recordings, the full build spec). One local run on 2026-12-10 reported 1 K1 failure without naming the
+  test; later runs passed (unreproduced; K1 now prints failing test ids). The `out-of-memory` code and
+  `ltm.ui.gpu_state` were exercised with injected readings only, never on a machine with low memory or a stopped
+  card. The speech engine was NOT run by the controls; the demo run in
   `docs/assets/demo/desk/` was decoded once on the author's machine (GPU).
 - **Network and side effects of the controls:** none on the network; they copy `reference-impl/` into a scratch
   folder you name (empty), point HOME, USERPROFILE and LTM_ROOT inside it, mutate and write there.

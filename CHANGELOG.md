@@ -23,8 +23,12 @@ documents the shipped notes name are listed in `verify/unshipped_paths.txt`.
   "the terminal has the engine's words"; a real-engine test failure now prints the host's state beside it.
 - Docs in `reference-impl/`: the README names `skill/` and `tools/`; `CLAUDE.md` indexes the new origin records.
 - Tests: the shipped suite is 539 passed, 5 skipped (v1.1.2: 520), acceptance controls 6/6, `verify/controls_run.txt`.
-  The new code is covered by unit tests with injected readings; it was not run on a machine that is out of memory
-  or has a stopped card (`docs/EVIDENCE.md`).
+  The new code is covered by unit tests with injected readings; it was not run on a machine with low memory
+  or a stopped card (`docs/EVIDENCE.md`). One local control run on 2026-12-10 reported 1 failure in K1 and did not
+  name the test; later runs passed with 0 failed, so it is an unreproduced single failure. K1 now prints the failing
+  test ids, so a recurrence names its test.
+- Kit: `reference-impl/tests/test_gpu_state.py` carries invented hardware ids instead of the author's laptop's
+  (declared edit E4, `docs/BUILD-SPEC.md` section 9); the parsed vendor and device ids are unchanged.
 - Kit: `docs/EVIDENCE.md` now writes the `setup-runtime.ps1` line cites with the file name each time, so the cite
   checker resolves them.
 - Not changed, still open at the origin: the `--json` refusal carries only `code` and `subject` (the failure detail

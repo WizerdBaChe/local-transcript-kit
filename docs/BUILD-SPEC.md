@@ -36,6 +36,10 @@ optional media-fetch-read-kit recipe, and README pictures rebuilt from a real ru
 - Engine: `LTM_SIDECAR_PYTHON` (default `reference-impl/runtime/asr-py/Scripts/python.exe`), `LTM_MODEL_DIR`
   (default `reference-impl/runtime/models/faster-whisper-large-v3`), `ffprobe` on PATH.
 - Responses carry no free text (INV-12): `reference-impl/src/ltm/agentapi/schema.py` `check_response`.
+- Engine failure codes are measured, never read off an error message; v1.2.0 adds `out-of-memory` (the exception is
+  `MemoryError`, or measured free memory where the model loads is below the weights file; unreadable stays `crashed`),
+  listed in `reference-impl/src/ltm/engine/contract.py` and answered by `reference-impl/src/ltm/AGENTS.md`'s error table.
+  `python -m ltm.ui.gpu_state` is a read-only JSON reading of whether Windows stopped the NVIDIA card (code 43).
 
 ## 4. Output contract
 
@@ -72,7 +76,7 @@ copy). Asks before downloading unless `-Yes`. Writes nothing outside `reference-
 | Id | Asserts | Two-sided |
 |---|---|---|
 | K1 | the shipped suite passes; prints passed / failed / skipped and the not-collected modules | no |
-| K2 | `tests/test_layering.py`: 0 failures shipped, at least 1 with a planted `import urllib.request` | yes |
+| K2 | `tests/test_layering.py` (no network import outside `ltm/ui/`): 0 failures shipped, at least 1 with a planted `import urllib.request` | yes |
 | K3 | recipe: no-captions fixture → exit 0 and 1 `came_from` row; captions fixture → exit 10 and 0 rows | yes |
 | K4 | `intake --from-url`: URL in the prose face, absent from `--json`, `came_from_count` 1.0 | yes |
 | K5 | `default_root()` with `LTM_ROOT` set vs unset (home inside the scratch folder) | yes (two values) |
@@ -97,6 +101,7 @@ from `docs/assets/capture_demo_desk.py` on the author's machine (paths to the re
 | E1 | `tests/test_store.py` | the consent grantor's name in one fixture → `owner` |
 | E2 | `CLAUDE.md` | the author's machine-specific `LTM_ROOT` value → "a data drive" |
 | E3 | `conftest.py` | appended kit block: modules whose records are not shipped are left out of collection (`collect_ignore`), one test is skipped, and the run names them; inert when the records exist. From v1.1.0 it also lists `tests/test_script_switch.py` (it reads the frozen decodes) |
+| E4 | `tests/test_gpu_state.py` | the author's laptop hardware fingerprint (PCI subsystem id and per-device instance parts) → invented values of the same shape; the vendor and device ids the parser reads are unchanged (v1.2.0) |
 | R1 | design prose (all files) | the author's workspace path prefix → `<WORKSPACE>/`; `~/.claude/` → `<CLAUDE_HOME>/` |
 
 Kept as at the origin, on purpose: `reference-impl/pyproject.toml` version `0.1.0.dev0` (the pack's version is the

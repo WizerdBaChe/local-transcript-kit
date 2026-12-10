@@ -10,7 +10,7 @@ started), no LLM is called. Needs: Python 3.12+ and pytest (verify/requirements.
 Controls (evidence rung 0: examples; the two-sided ones print the asserted value for the shipped input AND
 for a defective one):
   K1  the shipped test suite passes; prints passed / failed / skipped and the modules not collected
-  K2  layering (no network import in the product): failures on the shipped tree vs a tree with one planted
+  K2  layering (no network import outside ltm/ui/): failures on the shipped tree vs a tree with one planted
       `import urllib.request` (two-sided)
   K3  the mfp -> ltm recipe: a post with no captions reaches `ltm intake` and records its URL; a post with
       the uploader's captions stops at step 2 (two-sided: recorded rows 1 vs 0)
@@ -73,8 +73,11 @@ except ImportError:
     sys.exit("needs pytest: python -m pip install -r verify/requirements.txt")
 
 # K1 -------------------------------------------------------------------------------------------------
-p = run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"])
+p = run([sys.executable, "-m", "pytest", "-q", "-rf", "-p", "no:cacheprovider"])
 c = pytest_counts(p.stdout)
+# a failure names its test, so a recurrence is traceable (an earlier unnamed K1 failure, 2026-12-10, was not)
+for failed_line in (l for l in p.stdout.splitlines() if l.startswith(("FAILED ", "ERROR "))):
+    print("     " + failed_line, flush=True)
 ignored = re.search(r"local-transcript-kit: not collected \(records not shipped\): ([^\n]+)", p.stdout)
 record("K1 shipped suite", p.returncode == 0 and c.get("failed", 0) == 0 and c.get("errors", c.get("error", 0)) == 0,
        f"passed {c.get('passed', 0)}, failed {c.get('failed', 0)}, skipped {c.get('skipped', 0)}; not collected: "

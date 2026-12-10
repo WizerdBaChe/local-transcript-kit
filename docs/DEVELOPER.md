@@ -17,7 +17,7 @@ local-transcript-kit/
 │   │   ├── engine/     與獨立直譯器裡的 faster-whisper 溝通 (sidecar, channel, contract)
 │   │   ├── detect/     偵測器：重複、解碼器異常、詞表音近字、字形切換 (script-switch)；門檻與評分
 │   │   ├── agentapi/   動詞 (verbs) 與回應型別 (schema；回應不得含自由文字)
-│   │   ├── ui/         命令列 (cli)、agent 面 (agent)、本機校讀頁 (serve)
+│   │   ├── ui/         命令列 (cli)、agent 面 (agent)、本機校讀頁 (serve)、顯示卡狀態唯讀查詢 (gpu_state，v1.2.0)
 │   │   └── AGENTS.md   呼叫契約（`ltm agent guide` 印出的就是它）
 │   ├── tests/         原專案的測試；conftest.py 附公開版區塊 (E3)
 │   └── skill/SKILL.md 給 Claude Code 類 agent 的技能檔
@@ -113,12 +113,15 @@ README「限制」一節是摘要，這裡列全部：
 4. 跑 `setup-runtime.ps1`：先列出下載量與位置並等你確認；拒絕時不寫任何檔案。裝完用環境自己的直譯器跑 `verify\check_runtime_av.py`，要印 `PASS  PyAV 17.0.0`、exit 0（v1.1.2）。
 5. 用自己一段短錄音走 intake → decode → plan，輸出落在 `LTM_ROOT`（沒設則家目錄的 `TranscriptDesk`），原檔沒被改。
 6. `intake --from-url` 後，`--json` 回應只有 `came_from_count`，網址只出現在人看的輸出與 `_intake/<run>.json`。
+7. （v1.2.0）`python -m ltm.ui.gpu_state` 在你的機器上印出 JSON 且不寫任何檔、不重啟任何裝置；非 Windows 或讀不到時是 `determined: false`，不是「顯卡正常」。這一項與下面 B 的 4、5 都只有注入讀數的單元測試驗過，**從沒有在記憶體偏低或顯卡被停用的機器上真的跑過**。
 
 ### B 體驗
 
 1. README 首屏能不能一眼看出「它會標出哪幾句不可信、為什麼」。
 2. 校讀頁上一則誤報（例如「研究系统」被當成「舊系統」）能不能看懂原因並略過；以及 `detect --script hant` 標出的字形段落能不能看懂是「換了字形」、不是「錯了」。
 3. 有 mfp 時，從貼文網址走配方是否順；沒有 mfp 時，文件是否清楚表示那是選用的。
+4. （v1.2.0，有條件才能做）在記憶體偏低的機器上 `decode`：應回 `engine-failed` / `out-of-memory`，命令列說要關掉什麼並印出現在剩多少，校讀頁有自己的句子；量不到時應維持 `crashed`。
+5. （v1.2.0，有條件才能做）NVIDIA 顯卡被 Windows 停用（裝置管理員代碼 43）時 `decode`：命令列應先印出重新啟動指令再問要不要改用處理器，且從不自己執行該指令。
 
 ## 重產 README 圖
 
