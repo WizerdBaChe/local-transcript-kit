@@ -72,7 +72,7 @@ python3 -m ltm --root docs/assets/demo/desk plan narration-6c80e41d
 python3 -m ltm.ui.serve --root docs/assets/demo/desk --read-only
 ```
 
-The second command prints a URL on `127.0.0.1` with a different port each launch and a one-time `?t=` token; opening it swaps the token for a cookie and redirects to `/` (curl alone sees a 303). Ctrl-C ends it; if you started it in the background, use `kill`. This no-engine path and `verify/run_controls.py` ran on Ubuntu 24.04 + Python 3.12.3, 6/6 passing: [`verify/linux_cold_run.txt`](verify/linux_cold_run.txt).
+The second command prints a URL on `127.0.0.1` with a different port each launch and a one-time `?t=` token; opening it swaps the token for a cookie and redirects to `/` (curl alone sees a 303). Ctrl-C ends it; if you started it in the background, use `kill`. This no-engine path and `verify/run_controls.py` ran on Ubuntu 24.04 + Python 3.12.3, 6/6 passing (recorded on v1.2.0, not repeated for v1.3.0): [`verify/linux_cold_run.txt`](verify/linux_cold_run.txt).
 
 ### Transcribe your own recording
 
@@ -87,7 +87,7 @@ python -m ltm.ui.serve
 
 Output goes to `$LTM_ROOT`, else `<home>/TranscriptDesk`. `ffprobe` must be on PATH. Without a GPU it asks before falling back to the CPU.
 
-**With an NVIDIA card** you also need NVIDIA's cuBLAS library (the CUDA Toolkit 12 has it). It is not shipped here on purpose, because the right build depends on your card. You need not check first: without it, the first `decode` stops, names the missing file and prints the two commands that install it. To check ahead, run `python -m ltm.ui.gpu_state --steps`.
+**With an NVIDIA card** you also need NVIDIA's cuBLAS library (the CUDA Toolkit 12 has it). It is not shipped here on purpose, because the right build depends on your card. You need not check first: without it, the first `decode` stops, names the missing file and prints the two commands that install it. To check ahead, run `python -m ltm.ui.gpu_state --steps`. This was tested with ctranslate2 4.7.1 and a new install may get a newer one: if you see `crashed` and the log says `cublas64_12.dll is not found`, run that same command, or add `--compute-type int8 --device cpu` to `decode` to use the processor.
 
 ### Starting from a post URL (optional)
 
@@ -126,7 +126,7 @@ flowchart LR
 - **Fix: on a machine without the CUDA Toolkit the first decode crashed and did not say what was missing** (reported by a user from a real install). It read as `crashed`, with `cublas64_12.dll is not found` only in the log; on a card with little memory it even read as `out-of-memory`, which sends you to close programs for nothing. It now has its own code, `gpu-library-missing`: it names the file and prints two PowerShell lines (install `nvidia-cublas-cu12` from PyPI, about 550 MB, then copy the files into the engine's folder). It prints them and never runs them. `python -m ltm.ui.gpu_state --steps` asks again at any time. The library is not bundled on purpose: the right build depends on your card.
 - **New: a warning when the whole transcript may be a translation.** The engine sometimes writes a Chinese recording out in English. When the language heard and the language written disagree for more than half of the recording, the CLI and the review page say so in plain words; an agent reads `maybe_translated`. No warning is not a clean bill: only Chinese and English are compared.
 - **Fix: some MP4/m4a files were refused after decoding.** When a file declares less than it holds (for example a video joined from downloaded segments), v1.2.0 decoded it, then failed and kept nothing. The decoded length now counts; a file that decodes to less than it declares is still refused.
-- **Fix: with `TEMP` set to a short name (`C:\Users\LONGNA~1\...`), control K1 had 5 failures.** The product was right; the tests compared two spellings of one folder.
+- **Fix: with `TEMP` set to a short name (spelled like `LONGNA~1`), control K1 had 5 failures.** The product was right; the tests compared two spellings of one folder.
 - Acceptance 6/6; the shipped suite has 571 passing tests (v1.2.0: 539). The cuBLAS failure was reproduced and fixed with the real engine on one RTX 50-series laptop card with CUDA taken off PATH; for the PyPI package only the file list was checked, it was not downloaded and installed.
 - Still open (also open at the origin): the `--json` refusal carries only `code` and `subject`, and the CLI's `engine-failed` sentence still does not say where the stderr file is. Full list in [`CHANGELOG.md`](CHANGELOG.md).
 

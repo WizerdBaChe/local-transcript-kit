@@ -9,7 +9,9 @@
 - **The product uses the Python standard library only.** `reference-impl/pyproject.toml` declares
   `dependencies = []`; the speech engine lives in `reference-impl/runtime/`, built by `setup-runtime.ps1`
   (faster-whisper 1.2.1 with PyAV pinned to 17.0.0 from PyPI — PyAV 19 breaks faster-whisper 1.2.1 — and about 3.1 GB of weights from Hugging Face, each weight file checked against
-  a recorded SHA-256). Tests need pytest only. Licences: `THIRD_PARTY_NOTICES.md`.
+  a recorded SHA-256). Tests need pytest; the cases of
+  `reference-impl/tests/test_recording_length.py` that build media also need ffmpeg and ffprobe on PATH and are skipped
+  without them, so K1's passed and skipped counts then differ from `verify/controls_run.txt`. Licences: `THIRD_PARTY_NOTICES.md`.
 - **No network import outside the `ui` layer.** A test refuses a network module import in every shipped module
   except those under `ltm/ui/` (`reference-impl/tests/test_layering.py:400` `test_no_network_imports`, and the
   per-file check at `:333`); `verify/run_controls.py` K2 plants one in `store/` and shows it caught. The `ui` layer
