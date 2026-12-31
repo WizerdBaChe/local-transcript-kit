@@ -34,7 +34,7 @@ real English passages, so the parameter is absent rather than defaulted to 1.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Protocol, Sequence
+from typing import Any, Mapping, Optional, Protocol, Sequence
 
 from ..core import model
 
@@ -322,6 +322,70 @@ def stretches(items: Sequence[Timed], duration: float,
         out.append(model.Stretch(id=f"st{k:03d}", start=t0, end=t1,
                                  language=language, agreement=agreement))
     return tuple(out)
+
+
+def crossed_slots(cells: Sequence[LangSlot]) -> int:
+    """Slots written in one of zh/en while the OTHER one of the two is heard.
+
+    Not `1 - agreement`: that also counts a slot nobody could read a language
+    from, and a slot heard in a third language, where a correct Japanese
+    transcript (its kanji read as zh) disagrees everywhere. Cantonese is heard
+    as `yue` and written with the same characters, so it counts as zh here.
+    """
+    heard = {"zh": "zh", "yue": "zh", "en": "en"}
+    return sum(1 for c in cells if c.text_side in ("zh", "en")
+               and heard.get(c.audio_side, c.text_side) != c.text_side)
+
+
+def maybe_translated(decode: Mapping[str, Any]) -> bool:
+    """Is a decode's whole text in another language than the one spoken? (I-20)
+
+    `decode` is that round as `_origin.json` records it. True when more than half
+    of the slots are crossed (`crossed_slots`), "half" being BR-4's `NO_MAJORITY`
+    and not a tuned number.
+
+    A round decoded before 2026-12-30 has no `crossed_slots`, and its audio
+    labels were not kept. It is read from its stretch table instead: agreement
+    weighted by length below one half, and only when a second signal was measured
+    (without one every agreement is a filled-in 0.0), there are words (I-22 has
+    its own sentence), and the first window was heard as zh or en. On the 202
+    rounds in the owner's store that rings for the 14 rounds of the one meeting
+    known to have been written out in English (0.311 to 0.323); of the rounds it
+    can judge the next lowest reads 0.667.
+    """
+    slots = float(decode.get("slots") or 0)
+    if slots <= 0 or not decode.get("cues"):
+        return False
+    crossed = decode.get("crossed_slots")
+    if crossed is not None:
+        return float(crossed) / slots > 1.0 - model.NO_MAJORITY
+    if decode.get("language_detected") not in ("zh", "en"):
+        return False
+    rows = [(float(s["end"]) - float(s["start"]), float(s["agreement"]))
+            for s in decode.get("stretch_table", ())]
+    length = sum(d for d, _ in rows)
+    return length > 0 and sum(d * a for d, a in rows) / length < model.NO_MAJORITY
+
+
+def round_maybe_translated(record: Mapping[str, Any], revision: str) -> Optional[bool]:
+    """`maybe_translated` for any round of a run; None when no decode is behind it.
+
+    `record` is the run's `_origin.json`. A detect or accept round has no decode
+    provenance of its own and its words are still the words of the decode it came
+    from, so its `source` is followed back to one: correcting terms does not turn
+    a translation into a transcript.
+    """
+    sources = {str(r.get("serial")): r.get("source")
+               for r in record.get("revisions", ())}
+    seen: set[str] = set()
+    at: Optional[str] = revision
+    while at is not None and at not in seen:
+        seen.add(at)
+        got = record.get("decode", {}).get(at)
+        if got:
+            return maybe_translated(got)
+        at = sources.get(at)
+    return None
 
 
 def summary(cells: Sequence[LangSlot]) -> FileSummary:

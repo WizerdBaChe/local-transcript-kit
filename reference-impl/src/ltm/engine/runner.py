@@ -28,6 +28,7 @@ how sure two independent signals were, and there is no such number yet.
 from __future__ import annotations
 
 import dataclasses
+import math
 import pathlib
 import queue
 import subprocess
@@ -407,6 +408,15 @@ def run(request: EngineRequest, *,
                                         channel=channel.name,
                                         stderr_path=str(stderr_path)))
 
+    # One length for the recording and for its slot grid: the sidecar cuts its
+    # slots from the samples it decoded, so `langmap` has to count from those.
+    length = recording_length(request.duration_seconds,
+                              result_fields.get("duration"))
+    if past_end and request.duration_seconds:
+        # `past_end` was taken against the probe, the bar's denominator. The
+        # recorded figure means "past the end of the recording".
+        past_end = max(0.0, past_end - (length - request.duration_seconds))
+
     result = EngineResult(
         segments=tuple(segments),
         slots=tuple(slots),
@@ -415,7 +425,7 @@ def run(request: EngineRequest, *,
         vad_enabled=result_fields.get("vad_enabled"),
         condition_on_previous_text=result_fields.get("condition_on_previous_text"),
         multilingual=result_fields.get("multilingual"),
-        duration=request.duration_seconds or result_fields.get("duration"),
+        duration=length,
         language=result_fields.get("language"),
         language_probability=result_fields.get("language_probability"),
         model_load_seconds=result_fields.get("model_load_seconds"),
@@ -448,6 +458,26 @@ VAD_KEPT_RESOLUTION = 0.01
 #: 2 x 1152 samples), 0.29 s even at 8 kHz; 0.3 s covers that and stays far below
 #: E-2's 10.00 s, which must keep failing.
 CODEC_DECODE_SLACK = 0.3
+
+
+def recording_length(probed: Optional[float],
+                     decoded: Optional[float]) -> Optional[float]:
+    """How long the recording is, once the engine has decoded it.
+
+    The samples decoded, when there are more of them than the container says: an
+    MP4 whose packet timestamps add up to less than the audio they hold (13.66 s
+    short over 5.5 h, measured 2026-12-30 on a recording joined from DASH
+    segments), or whose edit list trims the last AAC frame. The probe said one
+    slot fewer than the sidecar had cut, and the run was refused.
+
+    Otherwise the probe: fewer samples than the container declares must stay
+    visible to `langmap.slots`, which refuses a grid with too few slots.
+    """
+    if decoded is None or not math.isfinite(decoded):
+        return probed
+    if probed is None or decoded > probed:
+        return decoded
+    return probed
 
 
 def vad_ceiling(duration: float, decoded: Optional[float]) -> float:

@@ -359,3 +359,57 @@ def test_stretches_cover_the_recording_with_no_gap_and_no_overlap():
         for a, b in zip(stretches, stretches[1:]):
             assert a.end == b.start
             assert a.start < a.end
+
+
+def _heard(*pairs):
+    """[(text_side, audio_side), ...] -> cells; the label is the text side."""
+    return [langmap.LangSlot(index=i, start=i * 30.0, end=(i + 1) * 30.0,
+                             text_side=t, audio_side=a, label=t or "zh")
+            for i, (t, a) in enumerate(pairs)]
+
+
+@pytest.mark.parametrize("cells, crossed, expected", [
+    (_heard(*[("en", "zh")] * 7, *[("en", "en")] * 3), 7, True),   # the 51-min meeting's shape
+    (_heard(("en", "zh"), ("en", "en")), 1, False),                # half is not "more than half"
+    (_heard(*[("zh", "ja")] * 4), 0, False),     # correct Japanese: kanji read as zh
+    (_heard(*[("zh", "yue")] * 4), 0, False),    # Cantonese, written in the same characters
+    (_heard(*[("en", "yue")] * 4), 4, True),     # Cantonese written out in English
+    (_heard(*[(None, "en")] * 4, ("zh", "zh")), 0, False),  # quiet slots inherit a label, not a verdict
+])
+def test_a_whole_translation_is_read_from_what_was_heard_slot_by_slot(
+        cells, crossed, expected):
+    """I-20 / owner ruling K5 (2026-12-30). Rung 0: named cases, both sides.
+
+    `language_detected` is deliberately the misleading value in every case: it is
+    the first window's guess (or the pin), and an earlier build trusted it.
+    """
+    assert langmap.crossed_slots(cells) == crossed
+    for detected in ("zh", "en", "ja", "nn", None):
+        assert langmap.maybe_translated(
+            {"slots": len(cells), "cues": 9, "crossed_slots": crossed,
+             "language_detected": detected}) is expected
+
+
+@pytest.mark.parametrize("table, slots, cues, detected, expected", [
+    # the owner's 51-minute meeting written out in English (r000, 0.311)
+    ([(0.0, 3065.2, 0.3107)], 103, 905, "en", True),
+    # its neighbours in the store: the lowest honest rounds
+    ([(0.0, 84.0, 0.667)], 3, 34, "zh", False),
+    # weighted by LENGTH: one short bad stretch does not condemn an hour ...
+    ([(0.0, 60.0, 0.0), (60.0, 3600.0, 1.0)], 120, 900, "zh", False),
+    # ... and one short good stretch does not save it (a plain mean says 0.5)
+    ([(0.0, 60.0, 1.0), (60.0, 3600.0, 0.0)], 120, 900, "en", True),
+    ([(0.0, 90.0, 0.5)], 3, 12, "zh", False),     # half is not "less than half"
+    ([(0.0, 90.0, 0.0)], 0, 12, "zh", False),     # no second signal was measured
+    ([(0.0, 90.0, 0.0)], 3, 0, "zh", False),      # no words: I-22's sentence
+    ([(0.0, 223.8, 0.0)], 8, 42, "ja", False),    # correct Japanese reads 0.0 too
+    ([(0.0, 90.0, 0.0)], 3, 12, None, False),
+    ([], 3, 12, "zh", False),
+])
+def test_a_round_from_before_the_field_is_read_from_its_stretch_table(
+        table, slots, cues, detected, expected):
+    """I-20 / owner ruling K5 (2026-12-30). Rung 0: named cases, both sides."""
+    rows = [{"start": a, "end": b, "agreement": g} for a, b, g in table]
+    assert langmap.maybe_translated(
+        {"stretch_table": rows, "slots": slots, "cues": cues,
+         "language_detected": detected}) is expected

@@ -354,6 +354,13 @@ DECODE_SUBJECTS = {
     "out-of-memory": ("This machine did not have enough free memory to load or "
                       "run the speech model. Close programs that use a lot of "
                       "memory or graphics memory, then start it again."),
+    "gpu-library-missing": ("The graphics card is there, but NVIDIA's cuBLAS "
+                            "library, which the speech engine needs, is not "
+                            "installed. Run `python -m ltm.ui.gpu_state --steps` "
+                            "in a terminal: it names the missing file and prints "
+                            "the two commands that install it. Or run the decode "
+                            "from the terminal with --compute-type int8 --device "
+                            "cpu, which uses the processor."),
     "compute-unsupported": ("This machine cannot use its graphics card for this "
                             "right now. Run `python -m ltm.ui.gpu_state` to see "
                             "whether Windows stopped the card, or run the decode "
@@ -734,7 +741,8 @@ def _newest_round_with_a_plan(session: Session, run: str
 
 def _trust_card(stretches: Sequence[Mapping[str, object]],
                 cue_count: Optional[int],
-                report: Optional[Mapping[str, object]] = None) -> str:
+                report: Optional[Mapping[str, object]] = None,
+                translated: bool = False) -> str:
     """「這份錄音整體可不可信」 -- the stretch table with its agreement numbers.
 
     This is half of what §16 says may not be dropped. The other half is
@@ -783,7 +791,10 @@ def _trust_card(stretches: Sequence[Mapping[str, object]],
 
     counts = (f"{cue_count} cues, {len(stretches)} stretches"
               if cue_count is not None else f"{len(stretches)} stretches")
+    warned = (f'<div class="warn"><p>{html.escape(cli.MAYBE_TRANSLATED)}</p></div>'
+              if translated else "")
     return ('<div class="card"><h2>Overall &mdash; is this trustworthy?</h2>'
+            + warned +
             f'<p class="sub">{verdict}</p>'
             "<table><thead><tr><th class=\"n\">when</th><th>language</th>"
             "<th class=\"n\">agreement</th></tr></thead><tbody>"
@@ -933,11 +944,13 @@ def page_round(session: Session, request: Request) -> Reply:
     stretches: Sequence[Mapping[str, object]] = ()
     report: Mapping[str, object] = {}
     cue_count: Optional[int] = None
+    translated = False
     trouble = ""
     try:
         cues = _cues_for(session, request, run, rev)
         stretches = read.stretches_of(session.ctx.root, run, rev)
         report = read.report_of(session.ctx.root, run, rev)
+        translated = read.maybe_translated(session.ctx.root, run, rev)
         # A count only once the record was READ: zero cues read is a fact about
         # the recording (I-22), zero cues because the read failed is not.
         cue_count = len(cues)
@@ -964,7 +977,7 @@ def page_round(session: Session, request: Request) -> Reply:
             f'<p class="sub">revision {html.escape(rev)} &middot; '
             f'<a href="/">all runs</a></p>' + banner + trouble + later
             + '<div class="grid"><div>'
-            + _trust_card(stretches, cue_count, report) + "</div><div>"
+            + _trust_card(stretches, cue_count, report, translated) + "</div><div>"
             + _findings_card(plan, cues)
             + _decide_card(run, rev, plan, cues) + "</div></div>"
             + "<script>" + SCRIPT % {"adopt": _js(ADOPT_BUTTON),

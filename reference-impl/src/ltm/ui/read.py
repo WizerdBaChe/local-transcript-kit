@@ -41,7 +41,8 @@ import pathlib
 from dataclasses import dataclass
 from typing import Mapping, Optional
 
-from ..store import layout
+from ..detect import langmap
+from ..store import layout, write
 
 #: How much of the surrounding cue to show on each side of a span. Small on
 #: purpose: this is a locator, not the transcript. A reader who wants the whole
@@ -151,6 +152,15 @@ def stretches_of(root: pathlib.Path, run: str, rev: str) -> tuple[dict, ...]:
             f"product writes carries all four layers (PSM §7, A-11); one that "
             f"does not is from another tool or is truncated") from e
     return tuple(rows)
+
+
+def maybe_translated(root: pathlib.Path, run: str, rev: str) -> bool:
+    """May this round's whole text be a translation of what was said? (I-20)
+
+    From the run's origin record, not the plan record: only the decode knows
+    whether a second language signal was measured and what it heard.
+    """
+    return bool(langmap.round_maybe_translated(write.read_origin(root, run), rev))
 
 
 def report_of(root: pathlib.Path, run: str, rev: str) -> Mapping[str, object]:

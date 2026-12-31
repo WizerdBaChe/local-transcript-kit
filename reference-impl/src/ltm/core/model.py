@@ -239,7 +239,8 @@ class Recording:
         if self.duration <= 0:
             raise ModelError(f"duration must be positive: {self.duration}")
         # The denominator for the decoding progress bar comes from `ffprobe`,
-        # never from the engine (PSM section 8.1). Nothing here can enforce
+        # never from the engine (PSM section 8.1); `duration` here is the longer
+        # of that and the decoded samples (`runner.recording_length`). Nothing here can enforce
         # that; what it CAN enforce is that a Recording knows its own duration.
 
     def rate_over_cues(self, count: int) -> Rate:

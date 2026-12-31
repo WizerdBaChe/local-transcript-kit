@@ -208,6 +208,15 @@ def imports_of(source: str) -> set[str]:
     return out
 
 
+def imports_the_sidecar(source: str) -> bool:
+    """`imports_of` keeps the module of a `from X import y`, not the `y`, so
+    `from ..engine import sidecar` read as `..engine` and passed (found 2026-12-31)."""
+    if any(name.split(".")[-1] == "sidecar" for name in imports_of(source)):
+        return True
+    return any(alias.name == "sidecar" for node in ast.walk(ast.parse(source))
+               if isinstance(node, ast.ImportFrom) for alias in node.names)
+
+
 def string_literals(source: str) -> list[str]:
     return [n.value for n in ast.walk(ast.parse(source))
             if isinstance(n, ast.Constant) and isinstance(n.value, str)]
@@ -355,11 +364,10 @@ def test_the_sidecar_exemption_is_narrower_than_the_rule():
 
     importers = []
     for path in shipping_python():
-        if path == sidecar:
+        # the product's own graph: a test may load the file to test it
+        if path == sidecar or SRC not in path.parents:
             continue
-        imports = imports_of(path.read_text(encoding="utf-8"))
-        if any(name.endswith("sidecar") or name.split(".")[-1] == "sidecar"
-               for name in imports):
+        if imports_the_sidecar(path.read_text(encoding="utf-8")):
             importers.append(path.name)
     assert importers == [], (
         f"these files import the sidecar, which puts a model runtime back into "
@@ -382,12 +390,11 @@ def test_negative_control_an_import_of_the_sidecar_is_caught():
     just as well if the detection were broken. The predicate is therefore run
     against a source that DOES import it.
     """
-    bad = "from ltm.engine.sidecar import main\n"
-    imports = imports_of(bad)
-    assert any(n.split(".")[-1] == "sidecar" for n in imports)
+    for bad in ("from ltm.engine.sidecar import main\n",
+                "from ..engine import contract, sidecar\n", "import ltm.engine.sidecar\n"):
+        assert imports_the_sidecar(bad), bad
     # and a file that merely mentions the word in prose must not be caught
-    innocent = imports_of('"""spawns the sidecar as a subprocess"""\nimport json\n')
-    assert not any(n.split(".")[-1] == "sidecar" for n in innocent)
+    assert not imports_the_sidecar('"""spawns the sidecar as a subprocess"""\nimport json\n')
 
 
 def test_no_network_imports():

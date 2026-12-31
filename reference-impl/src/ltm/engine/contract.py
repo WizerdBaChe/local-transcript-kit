@@ -247,13 +247,16 @@ class EngineResult:
     condition_on_previous_text: Optional[bool]
     #: E-3(c): the child's word, `None` when it said nothing -- never the request.
     multilingual: Optional[bool]
+    #: The longer of the `ffprobe` length and the decoded samples
+    #: (`runner.recording_length`); the request's `duration_seconds` stays the
+    #: probe's.
     duration: Optional[float]
     language: Optional[str]
     language_probability: Optional[float]
     model_load_seconds: Optional[float] = None
     call_seconds: Optional[float] = None
-    #: Seconds by which the engine's LAST segment ended past the duration
-    #: `ffprobe` measured. `0.0` means it did not.
+    #: Seconds by which the engine's LAST segment ended past `duration`
+    #: (`runner.recording_length`). `0.0` means it did not.
     #:
     #: It exists because the two numbers come from different places and the
     #: engine's is not authoritative -- E-2 recorded the engine reporting a
@@ -317,6 +320,10 @@ class EngineFailure:
              # Before this code a machine with no memory left read as `crashed`,
              # exactly like the product being broken.
              "out-of-memory",
+             # Observable for the same reason (I-31): the file name is read out of the
+             # installed ctranslate2, and the child asked Windows to load it right
+             # after the failure and was refused.
+             "gpu-library-missing",
              # A cancel this parent ASKED for, answered by the child stopping.
              # It used to come back as `exited`, which is indistinguishable from
              # the engine dying -- so a person who pressed cancel was told their

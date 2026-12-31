@@ -9,6 +9,7 @@ repository pytest cannot reach.
 from __future__ import annotations
 
 import pathlib
+import sys
 import tempfile
 
 import pytest
@@ -18,10 +19,41 @@ from ltm.ui import launch, serve
 
 
 def root_with(*names: str) -> pathlib.Path:
-    root = pathlib.Path(tempfile.mkdtemp())
+    # Resolved HERE, because `launch.resolve` resolves what it is handed: a TEMP
+    # spelled as an 8.3 short name (C:\\Users\\LONGNA~1\\...) is the same folder
+    # under another spelling, and five tests compared the two spellings.
+    root = pathlib.Path(tempfile.mkdtemp()).resolve()
     for n in names:
         (root / n).mkdir(parents=True, exist_ok=True)
     return root
+
+
+def _another_spelling(folder: pathlib.Path) -> pathlib.Path:
+    """The same folder under a path `resolve()` rewrites: its 8.3 name on Windows,
+    a symlink elsewhere. Skips where the volume keeps no short names."""
+    if sys.platform != "win32":
+        link = folder.with_name("link")
+        link.symlink_to(folder, target_is_directory=True)
+        return link
+    import ctypes
+    buf = ctypes.create_unicode_buffer(1024)
+    ctypes.windll.kernel32.GetShortPathNameW(str(folder), buf, len(buf))
+    if not buf.value or pathlib.Path(buf.value) == folder:
+        pytest.skip("this volume keeps no 8.3 short names")
+    return pathlib.Path(buf.value)
+
+
+def test_a_temp_folder_under_another_spelling_compares_equal(tmp_path, monkeypatch):
+    """Reported 2026-12-15: TEMP as a short name failed five tests here while the
+    launcher was right. The first assert is the control: the spelling DOES differ."""
+    folder = tmp_path / "a folder with a long name"
+    folder.mkdir()
+    other = _another_spelling(folder.resolve())
+    assert other != other.resolve()
+    monkeypatch.setattr(tempfile, "tempdir", str(other))
+    given = root_with("recordings") / "recordings"
+    roots, _ = launch.resolve([str(given)], root_with())
+    assert roots == [given]
 
 
 def test_nothing_handed_in_falls_back_to_the_drop_folder():

@@ -991,3 +991,40 @@ def test_the_face_never_shows_the_engines_first_window_language():
     assert "stretches_of" in served, (
         "the face stopped saying a language at all, which is not what this "
         "test is asking for")
+
+
+def test_a_probable_translation_is_said_in_plain_words_on_every_surface(
+        tmp_path, monkeypatch, face):
+    """Owner ruling K5 (2026-12-30): a low number was all the reader got.
+
+    One decode, read four ways: the agent's `health`, the command's text, `show`,
+    and the page -- the page also on a DETECT round, which has no decode record of
+    its own. Known-false side: the standard decode, on the same four.
+    """
+    ctx, run, rev = _decode(tmp_path, monkeypatch, UNDETERMINED_DECODE,
+                            "translated.m4a", root=tmp_path / "Other")
+    got = verbs.decode(ctx, run=run, duration_seconds=stub_decode.DURATION,
+                       python=None, script=STUB)
+    assert got.health["maybe_translated"] == 1.0
+    assert cli.MAYBE_TRANSLATED in cli.render(got)
+    assert cli.MAYBE_TRANSLATED in cli.render(verbs.show(ctx, run=run, rev=rev))
+    detected = verbs.detect(ctx, run=run, rev=rev)
+    accepted = verbs.accept(ctx, run=run, rev=detected.rev)
+    for r in (detected.rev, accepted.rev):      # the newest round is what `show` opens
+        later = verbs.show(ctx, run=run, rev=r)
+        assert later.counts["maybe_translated"] == 1.0
+        assert cli.MAYBE_TRANSLATED in cli.render(later)
+    launched = serve.start(ctx)
+    try:
+        for r in (rev, detected.rev):
+            body = fetch(launched, "GET", f"/run?run={q(run)}&rev={q(r)}",
+                         cookie=launched.token).body
+            assert body.count("這份稿子可能整份是翻譯") == 1
+    finally:
+        launched.stop()
+
+    good, gctx, grun, grev = face
+    assert "可能整份是翻譯" not in cli.render(verbs.show(gctx, run=grun, rev=grev))
+    assert verbs.show(gctx, run=grun, rev=grev).counts["maybe_translated"] == 0.0
+    assert "可能整份是翻譯" not in fetch(
+        good, "GET", f"/run?run={q(grun)}&rev={q(grev)}", cookie=good.token).body

@@ -327,6 +327,7 @@ GPU 上的 float16 解碼本來就不是位元可重現的（這在語音辨識�
 | `engine failed: probe-missing` | PATH 上沒有 `ffprobe` | 裝 ffmpeg，或把它加到 PATH |
 | `engine failed: silent` | 子行程在時限內一個字都沒吐出來，**而且我們不知道為什麼** | 看它指給你的 stderr 檔案。這個代號說的是「我們觀察到什麼」，不是「我們猜是什麼」 |
 | `engine failed: crashed` | 子行程死了，**而且我們沒有判定出是哪一種**。為什麼一定在它指給你的那個 stderr 檔案裡 | 先打開那個檔案再懷疑別的。代號只說「死了」是刻意的——把子行程的錯誤訊息搬進回應等於開一條自由文字通道（INV-14） |
+| `engine-failed`＋`gpu-library-missing` | 顯示卡在，但這台機器沒有裝 NVIDIA 的 cuBLAS 函式庫（`cublas64_12.dll` 這一類），語音引擎用不了顯示卡。這個工具刻意不附：該裝哪一版要看你的顯示卡 | 照它印出來的兩行 PowerShell 裝（從 PyPI 下載幾百 MB），或裝同一個主版本的 CUDA Toolkit。想先不裝就加 `--compute-type int8 --device cpu` 用處理器跑（慢，但字一樣）。`python -m ltm.ui.gpu_state --steps` 隨時可以再問一次缺什麼、要跑哪兩行 |
 | 它問你「要不要改用處理器跑」 | 這台機器現在沒辦法用顯示卡做這個運算 | 回 `y` 就繼續（慢，但字一樣）。這個判斷是**問過** ctranslate2 這台機器支援哪些運算才下的，不是去比對錯誤訊息的字串 |
 | `engine-failed`＋`compute-unsupported`（`--json` 之下） | 同上，但這是機器面 | 代理不會被問問題：改用 `compute_type="int8", device="cpu"` 再呼叫一次，那一次呼叫本身就是同意 |
 | `unknown record schema 'ltm/origin/1'` | 這個 run 是舊版本結構寫的 | 重新 `decode` 一次就會產生新的。里程碑 1 沒有轉檔程式 |

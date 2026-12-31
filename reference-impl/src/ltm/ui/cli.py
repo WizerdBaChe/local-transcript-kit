@@ -99,6 +99,13 @@ _SUBJECT_SENTENCES: Mapping[str, str] = {
         "this machine did not have enough free memory to load or run the speech "
         "model. Close programs that use a lot of memory or graphics memory, then "
         "run it again. Nothing was written.",
+    # I-31: the lines after this one name the file and the two commands.
+    "gpu-library-missing":
+        "the graphics card is there, but NVIDIA's cuBLAS library, which the speech "
+        "engine needs to use it, is not installed. This tool does not ship it, "
+        "because the right version depends on your card. Nothing was written. To "
+        "go on without it, add --compute-type int8 --device cpu (same words, "
+        "several times slower).",
     "vad-knobs-without-vad":
         "--vad-threshold/--vad-min-silence-ms/--vad-speech-pad-ms tune VAD, and "
         "--no-vad turns it off. Pick one.",
@@ -116,6 +123,9 @@ NO_GPU = "compute-unsupported"
 
 #: The other engine failure a person can fix (I-21): free the memory, run again.
 OUT_OF_MEMORY = "out-of-memory"
+
+#: And the third (I-31): install the library the engine asks for, run again.
+NO_GPU_LIBRARY = "gpu-library-missing"
 
 _MISSING = [c for c in schema.ErrorResponse.CODES if c not in _ERRORS]
 if _MISSING:                              # at import, not at first failure
@@ -378,6 +388,15 @@ FINDING_SENTENCE = {
                      "changed mode here, which often goes with a misjudged "
                      "language -- read this run more carefully",
 }
+
+
+#: I-20, for a person and for the agent that reads this output to one. Chinese
+#: first because the owner asked for it in plain words (2026-12-30, K5).
+MAYBE_TRANSLATED = (
+    "這份稿子可能整份是翻譯：文字的語言和聽到的語言有一半以上對不起來。"
+    "先聽一段再決定要不要重新轉寫。 (The whole transcript may be a translation: "
+    "for more than half of the recording the words are not in the language that "
+    "is heard. Listen to a passage before using it.)")
 
 
 def no_words_sentence(vad_enabled: Optional[bool],
@@ -777,6 +796,8 @@ def render(response: schema.Response, *, extra: Sequence[str] = (),
             lines.append("  " + no_words_sentence(
                 response.health.get("vad_enabled") == 1.0,
                 kept if kept >= 0.0 else None))
+        if response.health.get("maybe_translated") == 1.0:
+            lines.append("  " + MAYBE_TRANSLATED)
         # **What it found, said here rather than made into a second command.**
         # `decode` detects before it returns; measured, the wait before this line
         # was 7m41s, and until 2026-09-11 the answer to 「有沒有問題？」 cost
@@ -834,6 +855,8 @@ def render(response: schema.Response, *, extra: Sequence[str] = (),
             lines += [f"  {s}" for s in came_from.describe(came_from.on_marker(marker))]
         lines.append("  " + ", ".join(f"{k} {v:g}" for k, v
                                       in sorted(response.counts.items())))
+        if response.counts.get("maybe_translated") == 1.0:
+            lines.append("  " + MAYBE_TRANSLATED)
         for stretch, language in zip(response.stretches, response.languages):
             lines.append(f"  {stretch['start']:8.1f}-{stretch['end']:8.1f}  "
                          f"{language}  agreement {stretch['agreement']:.3f}")
@@ -1036,6 +1059,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                     print(f"  {_SUBJECT_SENTENCES[e.subject]}", file=sys.stderr)
                 if e.subject == OUT_OF_MEMORY:
                     print(f"  now: {gpu_state.host_note()}", file=sys.stderr)
+                if e.subject == NO_GPU_LIBRARY:
+                    for sentence in gpu_state.library_advice(gpu_state.gpu_libraries()):
+                        print(f"  {sentence}", file=sys.stderr)
         return 2
     except (detectors.DetectError, ValueError) as e:
         # The product's own refusals carry their reason in the message ON PURPOSE:

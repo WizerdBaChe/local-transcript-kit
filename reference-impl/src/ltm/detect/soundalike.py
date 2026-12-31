@@ -41,7 +41,7 @@ KINDS: tuple[Kind, ...] = ("wrong", "homophone", "near", "latin")
 
 _DATA = pathlib.Path(__file__).resolve().parent / "data" / "syllables.tsv"
 _VARIANTS = pathlib.Path(__file__).resolve().parent / "data" / "simplified_variants.tsv"
-_CJK = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
+_CJK = re.compile(r"[㐀-䶿一-鿿\uF900-\uFAFF]")
 _LATIN_WORD = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)*")
 #: Words of a Latin window may be separated by spaces or hyphens only.
 _LATIN_GAP = re.compile(r"[ \-]*")

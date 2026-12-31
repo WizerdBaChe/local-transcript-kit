@@ -19,15 +19,26 @@ Every uncertainty answers `None` ("not determined"): not Windows, PowerShell
 missing, a timeout, output that does not parse. Only a reading that names an
 NVIDIA display device with a problem code is a finding.
 
+A third why arrived with the public kit (I-31, reported 2026-12-15): the card runs,
+but NVIDIA's cuBLAS file is not installed. The kit does not ship it on purpose -- the
+right build follows the card, and the author expects a bundled one to break more
+machines than it fixes -- so this names the missing file and prints the step that installs it. It
+installs nothing.
+
+`python -m ltm.ui.gpu_state --steps` prints the same advice in words for a person.
+
 `python -m ltm.ui.gpu_state` prints the reading as JSON for an agent; the agent
 response contract (INV-12) is untouched, this is a separate read.
 """
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
+
+from ..engine import contract, runner
 
 NVIDIA = "VEN_10DE"
 # Device Manager problem codes worth a sentence of their own; any other non-zero
@@ -38,6 +49,7 @@ NAMED = {43: "Windows stopped it after it reported a problem (code 43)",
 QUERY = ("Get-PnpDevice -Class Display -ErrorAction Stop | "
          "Select-Object FriendlyName,Status,Problem,InstanceId | ConvertTo-Json -Compress")
 TIMEOUT_S = 15
+LIBRARIES_TIMEOUT_S = 60                # it imports the engine, slow on a cold disk
 
 
 def _query_windows() -> Optional[str]:
@@ -107,6 +119,58 @@ def advice(cards: Optional[list[dict]]) -> list[str]:
     return lines
 
 
+def gpu_libraries() -> Optional[dict]:
+    """What the speech interpreter says about its cuBLAS file, or None.
+
+    `{"missing": [names], "engine_dir": ..., "packages_dir": ...}`. Asked of THAT
+    interpreter, because it is the one that has ctranslate2 (R8/R9).
+    """
+    try:
+        r = subprocess.run([contract.sidecar_python(), str(runner.sidecar_script()),
+                            "--gpu-libraries"],
+                           stdin=subprocess.DEVNULL, capture_output=True,
+                           timeout=LIBRARIES_TIMEOUT_S)
+        reading = json.loads(r.stdout.decode("ascii", "replace")) if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return reading if isinstance(reading, dict) and reading.get("missing") is not None else None
+
+
+def install_steps(reading: Optional[dict], python: Optional[str] = None) -> list[str]:
+    """The PowerShell lines that put the missing file where ctranslate2 loads it from.
+
+    The copy is needed: ctranslate2 preloads every .dll in its OWN folder and does not
+    look inside the `nvidia` packages. Only the cuBLAS files go there, for the same
+    reason: one file in that folder that cannot load stops the engine from starting.
+    Empty when nothing is missing or nothing was read.
+    """
+    if not reading or not reading["missing"]:
+        return []
+
+    def quoted(text: str) -> str:
+        # PowerShell ends a quoted string at a typographic quote as well
+        return "'" + re.sub("(['\u2018\u2019\u201a\u201b])", r"\1\1", text) + "'"
+    major = re.sub(r"\D", "", reading["missing"][0].split("_")[-1])
+    source = reading["packages_dir"] + r"\nvidia\cublas\bin"
+    return [f"& {quoted(python or contract.sidecar_python())} -m pip install nvidia-cublas-cu{major}",
+            f"Get-ChildItem -LiteralPath {quoted(source)} -Filter cublas*.dll | "
+            f"Copy-Item -Destination {quoted(reading['engine_dir'])}"]
+
+
+def library_advice(reading: Optional[dict]) -> list[str]:
+    """Sentences for a person after a `gpu-library-missing` failure."""
+    if reading is None:
+        return ["which file it is could not be read just now. "
+                "`python -m ltm.ui.gpu_state --steps` asks again and prints the install step."]
+    steps = install_steps(reading)
+    if not steps:
+        return ["the library loads now, so there is nothing to install: run it again."]
+    return [f"missing: {', '.join(reading['missing'])}",
+            "to install it (several hundred MB from PyPI), run these in PowerShell:",
+            *(f"  {s}" for s in steps),
+            "or install NVIDIA's CUDA Toolkit of the same major version, then run this again."]
+
+
 def free_memory_mb() -> Optional[tuple[int, int]]:
     """(available, total) physical memory in MB on Windows; None elsewhere or on failure."""
     if sys.platform != "win32":
@@ -152,13 +216,20 @@ def host_note(cards: Optional[list[dict]] = None, memory: Optional[tuple[int, in
     return "; ".join(parts)
 
 
-def main() -> int:
+def main(argv: Sequence[str] = ()) -> int:
     cards = stopped_cards()
+    libraries = gpu_libraries()
+    if "--steps" in argv:
+        for sentence in [*advice(cards), *library_advice(libraries)]:
+            print(sentence)
+        return 0
     print(json.dumps({"determined": cards is not None, "stopped": cards or [],
-                      "restart": [restart_command(c) for c in cards or []]},
-                     ensure_ascii=False))
+                      "restart": [restart_command(c) for c in cards or []],
+                      "libraries": {"determined": libraries is not None,
+                                    "missing": libraries["missing"] if libraries else [],
+                                    "install": install_steps(libraries)}}))
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

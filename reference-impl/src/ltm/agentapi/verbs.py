@@ -387,10 +387,12 @@ def decode(ctx: Context, *, run: str, audio: Optional[str] = None,
     # for a result built by hand, not a path a real decode takes.
     duration = result.duration or max((s.end for s in result.segments),
                                       default=0.0)
+    crossed: Optional[int] = None  # None: no second signal, so nobody looked
     if language_slots and result.slots:
-        stretches = langmap.stretches(
-            result.segments, duration,
-            [s.language for s in sorted(result.slots, key=lambda x: x.index)])
+        heard = [s.language for s in sorted(result.slots, key=lambda x: x.index)]
+        stretches = langmap.stretches(result.segments, duration, heard)
+        crossed = langmap.crossed_slots(
+            langmap.slots(result.segments, duration, heard))
     else:
         # No second signal, so there is no `agreement` to report and the product
         # will not invent one: one stretch, `undetermined`, 0.0 -- which BR-4 reads
@@ -464,7 +466,7 @@ def decode(ctx: Context, *, run: str, audio: Optional[str] = None,
         # differ everywhere -- so the count is not the thing to record.
         text_sha256=_text_digest(rec.cues),
         # Usually 0.0. When it is not, the engine's own timestamps ran past the
-        # duration `ffprobe` measured, and the last cue's `end` is therefore past
+        # recording's length, and the last cue's `end` is therefore past
         # the end of the file -- which matters to anything that seeks with it
         # (A-23). It is recorded rather than reported once and lost, because it is
         # a property of THIS decode and the next one may not have it.
@@ -477,6 +479,7 @@ def decode(ctx: Context, *, run: str, audio: Optional[str] = None,
         model=pathlib.Path(request.model_path).name,
         cues=len(rec.cues), windows=len(rec.windows),
         stretches=len(rec.stretches), slots=len(result.slots),
+        crossed_slots=crossed,
         duration=duration,
         # The stretch table is the answer to 「哪裡該懷疑」, so it belongs in the run's
         # record and not only inside the plan: `show` reads it back, and a record
@@ -501,7 +504,11 @@ def decode(ctx: Context, *, run: str, audio: Optional[str] = None,
                 # speech here" (0.0) from "the engine heard audio and wrote
                 # nothing" -- two answers a caller should not have to guess between.
                 "vad_kept": (float(rec.report.vad_kept)
-                             if rec.report.vad_kept_is_trustworthy() else -1.0)},
+                             if rec.report.vad_kept_is_trustworthy() else -1.0),
+                # 1.0: the words may be a translation of what was said (I-20).
+                "maybe_translated": float(langmap.maybe_translated(
+                    {"slots": len(result.slots), "cues": len(rec.cues),
+                     "crossed_slots": crossed or 0}))},
         # The detection this verb already ran (v1.0 §7.1 ④). Same five fields as
         # `detect`, from the same summary object, so one round cannot be described
         # two ways by the two verbs that describe it.
@@ -664,10 +671,13 @@ def show(ctx: Context, *, run: str, rev: Optional[str] = None
     languages = idents(s["language"] for s in provenance.get("stretch_table", ()))
     members = layout.member_paths(
         ctx.root, run, rev, layout.run_stem_of(run), ("srt", "txt"))
+    translated = langmap.round_maybe_translated(record, rev)
     return schema.ShowResponse(
         verb=ident("show"), run=run, rev=rev,
-        counts={k: float(v) for k, v in provenance.items()
-                if isinstance(v, (int, float)) and not isinstance(v, bool)},
+        counts={**{k: float(v) for k, v in provenance.items()
+                   if isinstance(v, (int, float)) and not isinstance(v, bool)},
+                **({} if translated is None
+                   else {"maybe_translated": float(translated)})},
         stretches=stretches, languages=languages,
         paths=tuple(str(p) for p in members.values() if p.exists()))
 

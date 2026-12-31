@@ -20,8 +20,19 @@ ltm plan <run> --rev <detect rev>          -> findings, ops (--op N), candidates
 ltm accept <run> --rev <detect rev> [--op N ...] [--candidate N ...]
 ```
 
-Add `--json` and parse stdout. Every `accept` writes a NEW revision; nothing is
-edited in place. `accept` with no `--op` applies every op in the plan.
+`--json` and `--root <ROOT>` go before the verb (`ltm --json decode <run>`); parse stdout. A meeting
+in English and Chinese: try `--no-vad --languages en,zh` first (seen to help in one meeting, no
+reference transcript). Every `accept` writes a NEW revision; nothing is edited in place. `accept`
+with no `--op` applies every op in the plan.
+
+**`ltm` may not be on PATH** (when the package is not pip-installed). Then
+every command above runs as `python -m ltm ...` from the kit's
+`reference-impl/src` folder (kit README, 「用法」); decode still
+runs in ltm's own `runtime\asr-py` sidecar with the local large-v3 weights.
+"Command not found" is never a reason to call faster-whisper (or any engine)
+yourself: a bare model id such as `large-v3` downloads weights from
+HuggingFace and bypasses ltm's local-model check (2026-12-13, 1.5 GB partial
+download).
 
 ## Starting from a post URL (you are the integrator)
 

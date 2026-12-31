@@ -26,6 +26,7 @@ is a property worth keeping rather than loosening for a fixture.
     no_gpu          fail at load with `compute-unsupported`, the one engine
                     failure a person is asked to answer (A-22)
     oom             fail at load with `out-of-memory` (I-21)
+    no_library      fail in the call with `gpu-library-missing` (I-31)
     crash           raise after `segments` segments
     slots           how many language slots to emit (default 2)
     slot_langs      the exact per-slot language codes, e.g. ["zh", "ms"]
@@ -116,6 +117,12 @@ def main() -> int:
         emit("phase", phase="load-model", model="stub")
         print("RuntimeError: stub ran out of memory", file=sys.stderr, flush=True)
         emit("error", code="out-of-memory", phase="load-model", kind="RuntimeError")
+        return 1
+
+    if stub.get("no_library"):
+        emit("phase", phase="transcribe-call")
+        print("RuntimeError: stub cannot load a library", file=sys.stderr, flush=True)
+        emit("error", code="gpu-library-missing", phase="transcribe-call", kind="RuntimeError")
         return 1
 
     if stub.get("no_gpu"):

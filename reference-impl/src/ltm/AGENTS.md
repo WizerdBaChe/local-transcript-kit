@@ -299,6 +299,7 @@ consumer never has to ask which fields are booleans wearing integer clothes.
 | `engine-failed` | the sidecar did not finish; `subject` is the engine failure code |
 | `engine-failed` / `compute-unsupported` | **the one engine failure an agent should answer rather than report.** This machine cannot do the arithmetic that was asked for — almost always `float16` with no usable GPU. Call `decode` again with `compute_type="int8", device="cpu"`: same transcript, several times slower. That second call IS the consent; there is no prompt on this face and no automatic fallback anywhere. The code is a measured capability (the child asks ctranslate2 what this machine supports), never a reading of an error message. **On Windows, ask why before falling back:** `python -m ltm.ui.gpu_state` (read-only, JSON) says whether Windows has STOPPED the NVIDIA card (e.g. Device Manager code 43) and gives the `pnputil /restart-device` line; a stopped card is the person's to restart as administrator (tell them the line, never run it), an absent or asleep one is not. `determined: false` means the state could not be read, not that the card is fine |
 | `engine-failed` / `out-of-memory` | the machine did not have the memory the model needs: the exception was `MemoryError`, or the child measured, right after the failure, less free memory where the model was going (GPU free memory, or the host's remaining commit) than the weights file. **Report it to the person, do not retry in a loop**: they free memory (close programs), then the same call is worth making again. `python -m ltm.ui.gpu_state` reads the card's state; the child's stderr file carries the two numbers. Measured, never read off the error text |
+| `engine-failed` / `gpu-library-missing` | the graphics card is usable but NVIDIA's cuBLAS file (`cublas64_<major>.dll`) is not on this machine, so no GPU decode can finish. It is not shipped on purpose: the right build depends on the card. `python -m ltm.ui.gpu_state` (read-only, JSON) names it in `libraries.missing` and gives the two PowerShell lines in `libraries.install`. **They download several hundred MB and change the speech runtime: show them to the person and run them only on a yes.** The alternative is the processor, `compute_type="int8", device="cpu"`, also the person's choice. Measured (the child asks Windows to load the file its ctranslate2 names), never read off the error text |
 | `cancelled` | cancelled; partial output discarded, nothing written |
 
 The run id is never echoed into a refusal: it is a filename plus a hash, so it can
@@ -308,7 +309,7 @@ Engine failure codes (`EngineFailure.CODES`) name **what was observed**, never a
 guessed cause: `silent`, `exited`, `crashed`, `unparsable`, `no-report`,
 `interpreter-missing`, `audio-missing`, `model-missing`, `vad-kept-impossible`,
 `probe-missing`, `probe-failed`, `compute-unsupported`, `out-of-memory`,
-`cancelled`. `silent`
+`gpu-library-missing`, `cancelled`. `silent`
 means no output before the deadline and carries no theory about why.
 (`compute-unsupported` was missing from this list while the table ten lines above
 already gave it a row of its own -- one file contradicting itself, found in
@@ -385,9 +386,12 @@ to" is invisible cannot be audited.
 
 ## 7. Facts a caller must not re-derive
 
-- **Duration comes from `ffprobe`, never from the engine.** On a `--no-vad` run
-  the engine's own number was measured 10.00 s longer than the audio; a progress
-  bar that reaches 103% is worse than one that stalls at 99%.
+- **The progress denominator comes from `ffprobe`, never from the engine.** On a
+  `--no-vad` run the engine's own number was measured 10.00 s longer than the
+  audio; a progress bar that reaches 103% is worse than one that stalls at 99%.
+  The finished run's `duration` is the longer of that probe and the samples the
+  engine decoded: some MP4/m4a files declare less than they hold, and the
+  language slots are cut from the samples.
 - **`agreement < 0.5` is `undetermined`.** A definition, not a tuned threshold.
   Do not re-interpret an `undetermined` stretch as a low-confidence language.
 - **An empty `slots` tuple is ambiguous on its own.** `EngineResult.language_slots`
@@ -413,6 +417,13 @@ to" is invisible cannot be audited.
   or did not report, so nothing says whether anyone speaks. Do not retry it as a
   failure, and do not answer it with `vad=False` unasked: measured, VAD off
   writes invented text over silence.
+- **`health["maybe_translated"] == 1.0` means the whole text may be a
+  translation** (I-20; owner ruling 2026-12-30). For more than half of the
+  recording the words are not in the language that is heard. Say so to the user
+  in plain words before anything else about this transcript; `show` carries the
+  same number in `counts`, for detect and accept rounds too. `0.0` is not a clean
+  bill: it is also the answer when no second language signal was measured, when
+  there are no words, and when what is heard is neither Chinese nor English.
 - **A `sparse-cue` Finding is about TIME as much as text** (I-23, 2026-09-27).
   A cue ≥ 15 s long at ≥ 3 s per unit (CJK character or Latin word) is either
   a real sentence whose timestamps were stretched over a pause, or 15+ s of

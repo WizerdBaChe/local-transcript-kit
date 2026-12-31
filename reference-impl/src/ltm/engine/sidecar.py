@@ -35,6 +35,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import sys
 import threading
 import time
@@ -277,6 +278,78 @@ def measure_memory(device: str, model_path) -> tuple[int | None, int | None]:
     return model_bytes(model_path), (free_gpu_bytes() if gpu else free_host_bytes())
 
 
+#: The NVIDIA file ctranslate2 asks Windows for by name at the first GPU operation.
+#: The number is the CUDA major version the installed ctranslate2 was built for.
+GPU_LIBRARY = re.compile(rb"cublas64_\d+\.dll")
+
+
+def gpu_libraries(engine_dir) -> list[str] | None:
+    """The cuBLAS file names this ctranslate2 asks for, read out of its own binary.
+
+    Read rather than written down here: ctranslate2 is not pinned, and a build for
+    another CUDA version asks for another name. None when nothing could be read.
+    """
+    try:
+        found = GPU_LIBRARY.findall(pathlib.Path(engine_dir, "ctranslate2.dll").read_bytes())
+    except (OSError, TypeError):
+        return None
+    return sorted({n.decode("ascii") for n in found}) or None
+
+
+def missing_gpu_libraries() -> list[str] | None:
+    """Which of those files cannot be loaded in THIS process; None = not determined.
+
+    `winmode=0` is the plain LoadLibrary search (PATH, plus whatever is already
+    loaded), which is the one ctranslate2's own lookup gets. ctypes' default is a
+    narrower search and would report a working CUDA toolkit on PATH as missing.
+    """
+    if sys.platform != "win32":
+        return None
+    import ctypes                                       # noqa: PLC0415
+    try:
+        import ctranslate2                              # noqa: PLC0415
+        names = gpu_libraries(pathlib.Path(ctranslate2.__file__).parent)
+    except Exception:                                   # noqa: BLE001
+        return None
+    if names is None:
+        return None
+    missing = []
+    for name in names:
+        try:
+            ctypes.WinDLL(name, winmode=0)
+        except FileNotFoundError:        # the file, or one it needs, is not there
+            missing.append(name)
+        except OSError:                  # there, and refused for another reason
+            return None
+    return missing
+
+
+def gpu_library_missing(exc: BaseException, on_gpu: bool | None,
+                        missing: list[str] | None) -> bool:
+    """Is this failure "NVIDIA's cuBLAS file is not on this machine"? (I-31)
+
+    Measured, never read off the wording (INV-14): the model went to the GPU, the
+    exception is the class ctranslate2 raises for it, and the file its binary names
+    could not be loaded when asked for right after the failure. Without that file no
+    GPU decode can finish, so this is decided BEFORE `out_of_memory`: the model is
+    already in the card by then, and on an 8 GB card what is left reads as too little.
+    """
+    return isinstance(exc, RuntimeError) and bool(on_gpu) and bool(missing)
+
+
+def report_gpu_libraries() -> int:
+    """`sidecar.py --gpu-libraries`: the same reading without a decode, as JSON."""
+    import sysconfig                                    # noqa: PLC0415
+    missing = missing_gpu_libraries()
+    where = None
+    if missing is not None:
+        import ctranslate2                              # noqa: PLC0415
+        where = str(pathlib.Path(ctranslate2.__file__).parent)
+    print(json.dumps({"missing": missing, "engine_dir": where,
+                      "packages_dir": sysconfig.get_path("purelib")}))
+    return 0
+
+
 class LanguageSetModel:
     """The ctranslate2 Whisper model, with `detect_language` narrowed to a set (I-28).
 
@@ -499,17 +572,23 @@ def main(argv: list[str]) -> int:
         # (close what holds the memory), not a crash to read a file about. Measured
         # after the failure, so the numbers describe the machine as it is now.
         need, free = measure_memory(device, request.get("model_path"))
+        missing = missing_gpu_libraries()
         if compute_unsupported(e, device, compute_type):
             code = "compute-unsupported"
+        elif gpu_library_missing(e, loads_on_gpu(device), missing):
+            code = "gpu-library-missing"
         elif out_of_memory(e, need, free):
             code = "out-of-memory"
         else:
             code = "crashed"
         print(f"memory: model needs {need} bytes, {free} bytes free where it loads "
               f"(None = not readable)", file=sys.stderr, flush=True)
+        print(f"gpu libraries that cannot be loaded: {missing} (None = not determined)",
+              file=sys.stderr, flush=True)
         emit(EV_ERROR, code=code, phase=phase, kind=type(e).__name__)
         return 1
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(report_gpu_libraries() if "--gpu-libraries" in sys.argv[1:]
+             else main(sys.argv[1:]))
