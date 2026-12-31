@@ -29,8 +29,8 @@ the script; it states the download sizes and asks first.
 ## Not shipped
 
 - NVIDIA cuBLAS (`nvidia-cublas-cu12` on PyPI, or the CUDA Toolkit): needed only to decode on an NVIDIA card. You
-  install it yourself, under NVIDIA's proprietary licence (PyPI states `LicenseRef-NVIDIA-Proprietary`, read
-  2026-12-31). `decode` prints the step when it is missing.
+  install it yourself, under NVIDIA's proprietary licence (PyPI states `LicenseRef-NVIDIA-Proprietary` for it
+  and for `nvidia-cuda-nvrtc-cu12`, which pip installs with it; read 2026-12-31). `decode` prints the step when it is missing.
 - `ffprobe` (part of FFmpeg) must be on PATH for `decode`; install it yourself.
 - The author's lexicons, frequency tables and measured recordings are not shipped (they hold other people's
   speech or a research field's vocabulary). The one example lexicon here,

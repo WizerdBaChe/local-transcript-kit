@@ -173,7 +173,7 @@ flowchart LR
 - **Script matching is one-directional:** a glossary term written in Simplified-only characters is passed over and counted; characters that are also Traditional (后, 系, 价) still flag, a deliberate trade-off. `script-switch` only tells you where the script changed; it neither converts nor judges.
 - **Two decodes of one file differ** (GPU float16 is not bit-reproducible); do not re-run to "confirm".
 - **Less test coverage than the origin:** the detector calibration tests need the author's measured real recordings (other people's speech, not publishable); 12 modules are not collected here and are named in the run.
-- **Transcription is tested on Windows 11 + Python 3.12 only** (the no-engine demo and controls also ran on Ubuntu 24.04). The engine needs a ~3.1 GB model; a GPU is optional (CPU is several times slower); an NVIDIA card also needs the cuBLAS library, see "Usage".
+- **Transcription is tested on Windows 11 + Python 3.12 only** (the no-engine demo and controls also ran on Ubuntu 24.04, at v1.2.0). The engine needs a ~3.1 GB model; a GPU is optional (CPU is several times slower); an NVIDIA card also needs the cuBLAS library, see "Usage".
 - **Catches careless changes, not an adversary.** The review page binds to 127.0.0.1 with a per-launch token; it is a single-user tool. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 - **LLM correction is off by default** and not part of this acceptance; it sends suspicious sentences off the machine, so it asks every time.
 
