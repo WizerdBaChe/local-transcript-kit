@@ -1,13 +1,44 @@
 # Changelog
 
-## Unreleased (docs only, on `main`)
+## v1.3.0 — 2026-12-31
+
+Re-cut from the origin `local-transcript-maker` at commit `8c09402` (v1.2.0 was `04d8513`). 20 shipped files change
+and 2 are added (`tests/test_gpu_library.py`, `tests/test_recording_length.py`), so `reference-impl/` now has 103
+files (was 101).
+
+- Fix: without NVIDIA's cuBLAS library the first GPU decode died as `crashed`, or, with the model already filling a
+  small card, as `out-of-memory`. New engine failure code `gpu-library-missing`, decided by a measurement: the model
+  went to the GPU, the exception is a `RuntimeError`, and Windows does not find the file the installed ctranslate2
+  names. The CLI names the file and prints two PowerShell lines (`pip install nvidia-cublas-cu12`, then a copy into
+  the ctranslate2 folder); the review page and `reference-impl/src/ltm/AGENTS.md` have their own entry. The library is
+  not bundled and nothing is installed for you: the right build depends on the card. Reported by a user from a real
+  install. The pip line itself was not run (`docs/EVIDENCE.md`).
+- New: `python -m ltm.ui.gpu_state` reports the library under `libraries`, and `--steps` prints the advice in words.
+  Its JSON is now ASCII, so a non-ASCII path survives a pipe on any code page.
+- New: `health["maybe_translated"]` on `decode` and `counts["maybe_translated"]` on `show`: 1.0 when more than half of
+  the recording is heard in one of Chinese/English and written in the other. The CLI and the review page say it in
+  words. 0.0 is not a clean bill (`reference-impl/src/ltm/AGENTS.md` section 7).
+- Fix: a file whose container declares less than the audio it holds was decoded and then refused. A run's `duration`
+  is now the longer of `ffprobe`'s figure and the decoded samples'; a file that decodes to less is still refused.
+- Fix (tests): with `TEMP` as an 8.3 short name five tests of `tests/test_ui_launch.py` failed and K1 with them; the
+  tests compared two spellings of one folder. Reported by the same user.
+- Tests: the check that no product file imports the speech sidecar missed `from ..engine import sidecar`; it now reads
+  imported names. The shipped suite is 571 passed, 5 skipped (v1.2.0: 539); acceptance controls 6/6.
+- `reference-impl/skill/SKILL.md`: `--json` and `--root` go before the verb; what to do when `ltm` is not on PATH
+  (declared edit E5 replaces the author's path there); a first setting to try for a mixed English/Chinese meeting.
+- Kit: `setup-runtime.ps1` ends by saying that an NVIDIA card also needs cuBLAS and how to check. What it installs is
+  unchanged.
+- Not changed, still open at the origin: the `--json` refusal carries only `code` and `subject`, and the CLI's
+  `engine-failed` sentence names no stderr file.
+
+Docs added on `main` after v1.2.0, first released here:
 
 - README, README.en and DEVELOPER: a bash version of the no-engine demo for Linux/macOS (`export PYTHONPATH`,
   `python3`), what the review-page URL does (random port, one-time `?t=` token swapped for a cookie, so curl sees a
   303), and how to stop a background `serve`. The "not tested outside Windows" line now says what did run:
   the no-engine demo and `verify/run_controls.py` (6/6) on Ubuntu 24.04 + Python 3.12.3, recorded in
-  `verify/linux_cold_run.txt`. Transcription and `setup-runtime.ps1` remain Windows-only. No code changed; the
-  install prompt still pins v1.2.0.
+  `verify/linux_cold_run.txt`. Transcription and `setup-runtime.ps1` remain Windows-only. The Linux run is of v1.2.0 and
+  was not repeated for v1.3.0.
 
 ## v1.2.0 — 2026-12-10
 

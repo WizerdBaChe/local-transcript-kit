@@ -83,7 +83,7 @@ run narration-6c80e41d revision r002
 把下面這段貼給 Claude Code（或其他能讀檔、跑 Python 的 agent）：
 
 ```text
-請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.2.0 的 AGENTS.md（固定用 v1.2.0 這個版本，不要用 main），照它的步驟：
+請讀 https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.3.0 的 AGENTS.md（固定用 v1.3.0 這個版本，不要用 main），照它的步驟：
 1. 先跑 verify/run_controls.py，把結果和 verify/controls_run.txt 對照後告訴我；
 2. 告訴我語音引擎要下載多少東西、放在哪裡，等我確認再跑 setup-runtime.ps1；
 3. 確認後設定好 ltm，並用 `ltm agent register --dry-run` 給我看它要寫什麼。
@@ -123,6 +123,8 @@ python -m ltm.ui.serve                      # 校讀頁
 
 輸出放在環境變數 `LTM_ROOT` 指的資料夾；沒設就是家目錄底下的 `TranscriptDesk`。另外需要 `ffprobe`（ffmpeg 的一部分）在 PATH 上。沒有 GPU 時，它會先問你要不要改用處理器跑。
 
+**有 NVIDIA 顯示卡的話**，還需要 NVIDIA 的 cuBLAS 函式庫（裝過 CUDA Toolkit 12 就有）。這個 repo 刻意不附，因為該用哪一版要看你的顯示卡。沒裝也不用先查：第一次 `decode` 會停下來說缺哪個檔，並印出兩行安裝指令。想先確認就跑 `python -m ltm.ui.gpu_state --steps`。
+
 ### 從貼文網址開始（選用）
 
 `ltm` 只處理本機檔案。想從公開貼文開始，**建議另外裝 [media-fetch-read-kit](https://github.com/WizerdBaChe/media-fetch-read-kit)**（不是必要的）來抓影片和字幕：
@@ -155,12 +157,20 @@ flowchart LR
 
 </details>
 
-## 這版有什麼（v1.2.0）
+## 這版有什麼（v1.3.0）
+
+- **修正：沒裝 CUDA Toolkit 的電腦，第一次轉寫就當掉，而且說不出缺什麼**（一位使用者實際安裝時回報）。錯誤原本是 `crashed`，要翻 log 才看得到 `cublas64_12.dll is not found`；顯示卡記憶體較小時還會誤報成 `out-of-memory`，叫你關程式，關了也沒用。現在有自己的代碼 `gpu-library-missing`：說出缺哪個檔，並印出兩行 PowerShell（從 PyPI 裝 `nvidia-cublas-cu12`，約 550 MB，再把檔案複製到引擎的資料夾）。它只印、不代為安裝。`python -m ltm.ui.gpu_state --steps` 隨時可以再問一次。
+- **新增：整份稿子可能是翻譯時會先說**。引擎有時會把中文錄音整份寫成英文。現在聽到的語言和寫出來的語言有一半以上對不起來時，命令列和校讀頁都會用白話提醒你先聽一段；agent 讀 `maybe_translated`。沒有提醒不代表一定沒問題：只比對中文和英文。
+- **修正：有些 MP4／m4a 會整份被拒絕**。檔案標示的長度比實際的聲音短時（例如分段下載後接起來的影片），v1.2.0 解完碼才報錯、什麼都不留。現在以實際解出來的長度為準；反過來，解出來的比標示的短，照樣會擋。
+- **修正：`TEMP` 是短檔名（`C:\Users\LONGNA~1\…`）時，驗收的 K1 會有 5 項失敗**。程式沒有錯，是測試拿兩種寫法的同一個資料夾去比。
+- 驗收 6 項全過，隨包測試 571 項通過（v1.2.0 是 539）。cuBLAS 這一項在一張 RTX 50 系列筆電顯示卡上，把 CUDA 拿掉後用真的引擎重現並修好；PyPI 那個套件只核對了檔案清單，沒有真的下載來裝。
+- 還沒解決（來源專案也還開著）：`--json` 的拒絕回應仍只有 `code` 和 `subject`；命令列 `engine-failed` 的句子仍沒有寫出 stderr 檔案在哪。完整清單見 [`CHANGELOG.md`](CHANGELOG.md)。
+
+### v1.2.0 帶進來的
 
 - **新增：「量到記憶體偏低」有自己的錯誤碼 `out-of-memory`**。以前電腦剩的記憶體放不下語音模型時，只會回 `crashed`，看起來和程式壞掉一樣。現在只在「量到」的情況下才給這個碼（它說的是量到的剩餘量低於模型所需，不是已確認的原因）：例外本身是 Python 的 `MemoryError`，或失敗後量到模型要放的地方（顯示卡剩餘記憶體，或 Windows 剩餘的可承諾記憶體）比權重檔還小；量不到就照舊回 `crashed`。命令列會說要關掉什麼並印出現在剩多少，審閱頁有自己的句子，agent 只拿到代碼、沒有文字。
 - **新增：`python -m ltm.ui.gpu_state`**，唯讀地回報 Windows 是不是把 NVIDIA 顯示卡停掉了（裝置管理員代碼 43）。`decode` 找不到可用的顯示卡時，命令列會先印出停用卡的重新啟動指令再問要不要改用處理器；它只印、從不代為執行。
 - 驗收照舊 6 項全過，隨包測試 539 項通過（v1.1.2 是 520）。新程式只用注入讀數的單元測試驗過，沒有在記憶體偏低或顯卡被停用的機器上跑過。2026-12-10 本機有一次驗收在 K1 出現 1 項失敗、當時沒記下是哪個測試；之後的幾次都是 0 失敗，所以記為「未重現的單次失敗」；K1 現在失敗時會印出測試編號。
-- 還沒解決（來源專案也還開著）：`--json` 的拒絕回應仍只有 `code` 和 `subject`；命令列 `engine-failed` 的句子仍沒有寫出 stderr 檔案在哪。完整清單見 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ### v1.1.2 帶進來的
 
@@ -200,7 +210,7 @@ flowchart LR
 - **繁簡字形只做單向比對**：詞表詞被寫成簡體專用字時會略過並計數；但后、系、价 這類本身也是繁體字的，仍會照標，這是刻意的取捨。`script-switch` 只告訴你哪一段換了字形，不轉換、也不判斷對錯。
 - **同一個檔案解兩次，結果不會一模一樣**：GPU 上的 float16 解碼不是位元可重現的；不要用重跑來「確認」上一次。
 - **公開版的測試涵蓋面比原作者的少**：偵測器的校正測試要用作者的真實錄音量測（別人的講話，不能公開），在這裡不收集，會明列 12 個模組；驗收紀錄寫了實際數字。
-- **只在 Windows 11 + Python 3.12 實測**；語音引擎需要約 3.1 GB 模型，GPU 可選（沒有就改用處理器，慢好幾倍）。
+- **只在 Windows 11 + Python 3.12 實測**；語音引擎需要約 3.1 GB 模型，GPU 可選（沒有就改用處理器，慢好幾倍；NVIDIA 顯示卡另外需要 cuBLAS，見「用法」）。
 - **防粗心，不防刻意繞路**：測試擋得住誤改（例如 `ui` 以外的層多一個網路模組；`ui` 層不在這項檢查內）；不是對抗性的安全證明。校讀頁只綁本機、每次啟動換新的權杖，但這是單機單人工具。程式擋與流程擋的對照見 [`docs/EVIDENCE.md`](docs/EVIDENCE.md)。
 - **LLM 校正預設關閉**：原作者的版本可以在你同意後請 Claude 挑選校正；那一步會把可疑句子送出本機，所以每次都要先問，而且不在這份驗收裡。
 - 更多限制與人工驗收清單：[`docs/DEVELOPER.md`](docs/DEVELOPER.md#限制)。

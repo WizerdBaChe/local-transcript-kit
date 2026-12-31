@@ -47,7 +47,7 @@ The glossary that produced it: `docs/assets/demo/lexicon-campus-systems.json` (1
 ### Hand it to your agent
 
 ```text
-Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.2.0 (pin v1.2.0, not main) and follow it:
+Read AGENTS.md at https://github.com/WizerdBaChe/local-transcript-kit/tree/v1.3.0 (pin v1.3.0, not main) and follow it:
 1. run verify/run_controls.py and compare it with verify/controls_run.txt, then tell me;
 2. tell me what the speech engine will download and where, and wait for my yes before setup-runtime.ps1;
 3. then set up ltm and show me `ltm agent register --dry-run`.
@@ -87,6 +87,8 @@ python -m ltm.ui.serve
 
 Output goes to `$LTM_ROOT`, else `<home>/TranscriptDesk`. `ffprobe` must be on PATH. Without a GPU it asks before falling back to the CPU.
 
+**With an NVIDIA card** you also need NVIDIA's cuBLAS library (the CUDA Toolkit 12 has it). It is not shipped here on purpose, because the right build depends on your card. You need not check first: without it, the first `decode` stops, names the missing file and prints the two commands that install it. To check ahead, run `python -m ltm.ui.gpu_state --steps`.
+
 ### Starting from a post URL (optional)
 
 `ltm` reads local files only. To start from a public post, **[media-fetch-read-kit](https://github.com/WizerdBaChe/media-fetch-read-kit) is recommended, not required**:
@@ -119,12 +121,20 @@ flowchart LR
 
 </details>
 
-## What's new (v1.2.0)
+## What's new (v1.3.0)
+
+- **Fix: on a machine without the CUDA Toolkit the first decode crashed and did not say what was missing** (reported by a user from a real install). It read as `crashed`, with `cublas64_12.dll is not found` only in the log; on a card with little memory it even read as `out-of-memory`, which sends you to close programs for nothing. It now has its own code, `gpu-library-missing`: it names the file and prints two PowerShell lines (install `nvidia-cublas-cu12` from PyPI, about 550 MB, then copy the files into the engine's folder). It prints them and never runs them. `python -m ltm.ui.gpu_state --steps` asks again at any time. The library is not bundled on purpose: the right build depends on your card.
+- **New: a warning when the whole transcript may be a translation.** The engine sometimes writes a Chinese recording out in English. When the language heard and the language written disagree for more than half of the recording, the CLI and the review page say so in plain words; an agent reads `maybe_translated`. No warning is not a clean bill: only Chinese and English are compared.
+- **Fix: some MP4/m4a files were refused after decoding.** When a file declares less than it holds (for example a video joined from downloaded segments), v1.2.0 decoded it, then failed and kept nothing. The decoded length now counts; a file that decodes to less than it declares is still refused.
+- **Fix: with `TEMP` set to a short name (`C:\Users\LONGNA~1\...`), control K1 had 5 failures.** The product was right; the tests compared two spellings of one folder.
+- Acceptance 6/6; the shipped suite has 571 passing tests (v1.2.0: 539). The cuBLAS failure was reproduced and fixed with the real engine on one RTX 50-series laptop card with CUDA taken off PATH; for the PyPI package only the file list was checked, it was not downloaded and installed.
+- Still open (also open at the origin): the `--json` refusal carries only `code` and `subject`, and the CLI's `engine-failed` sentence still does not say where the stderr file is. Full list in [`CHANGELOG.md`](CHANGELOG.md).
+
+### Carried from v1.2.0
 
 - **New: measured low memory has its own failure code, `out-of-memory`.** A machine without room for the speech model used to report `crashed`, which reads like a broken product. The code is set only on a measurement (it says the measured free memory was below what the model needs, not that this was the confirmed cause): the exception is Python's `MemoryError`, or, right after the failure, the free memory where the model was going (GPU free memory, or the host's remaining commit) is smaller than the weights file. Anything unreadable stays `crashed`. The CLI says what to free and how much is free now, the review page has its own sentence, an agent gets the code and no prose.
 - **New: `python -m ltm.ui.gpu_state`**, a read-only reading of whether Windows has stopped the NVIDIA card (Device Manager code 43). When `decode` finds no usable GPU, the CLI first prints the restart command for a stopped card, then offers the processor; it prints the command and never runs it.
 - Acceptance unchanged at 6/6; the shipped suite has 539 passing tests (v1.1.2: 520). The new code is covered by unit tests with injected readings only; it has not been run on a machine with low memory or a stopped card. One local acceptance run on 2026-12-10 reported 1 failure in K1 and did not name the test; later runs had 0 failed, so it is recorded as an unreproduced single failure, and K1 now prints failing test ids.
-- Still open (also open at the origin): the `--json` refusal carries only `code` and `subject`, and the CLI's `engine-failed` sentence still does not say where the stderr file is. Full list in [`CHANGELOG.md`](CHANGELOG.md).
 
 ### Carried from v1.1.2
 
@@ -163,7 +173,7 @@ flowchart LR
 - **Script matching is one-directional:** a glossary term written in Simplified-only characters is passed over and counted; characters that are also Traditional (后, 系, 价) still flag, a deliberate trade-off. `script-switch` only tells you where the script changed; it neither converts nor judges.
 - **Two decodes of one file differ** (GPU float16 is not bit-reproducible); do not re-run to "confirm".
 - **Less test coverage than the origin:** the detector calibration tests need the author's measured real recordings (other people's speech, not publishable); 12 modules are not collected here and are named in the run.
-- **Transcription is tested on Windows 11 + Python 3.12 only** (the no-engine demo and controls also ran on Ubuntu 24.04). The engine needs a ~3.1 GB model; a GPU is optional (CPU is several times slower).
+- **Transcription is tested on Windows 11 + Python 3.12 only** (the no-engine demo and controls also ran on Ubuntu 24.04). The engine needs a ~3.1 GB model; a GPU is optional (CPU is several times slower); an NVIDIA card also needs the cuBLAS library, see "Usage".
 - **Catches careless changes, not an adversary.** The review page binds to 127.0.0.1 with a per-launch token; it is a single-user tool. See [`docs/EVIDENCE.md`](docs/EVIDENCE.md).
 - **LLM correction is off by default** and not part of this acceptance; it sends suspicious sentences off the machine, so it asks every time.
 

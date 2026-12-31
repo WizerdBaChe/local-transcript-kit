@@ -2,7 +2,7 @@
 
 ## What this repository is (facts, for any reader)
 
-- **Contents:** the public release of `ltm` (local-transcript-maker) v1.2.0, a Windows CLI and local review page
+- **Contents:** the public release of `ltm` (local-transcript-maker) v1.3.0, a Windows CLI and local review page
   that transcribes a recording on the user's machine (faster-whisper large-v3, run in a separate interpreter)
   and marks the sentences that should not be trusted, with the reason for each. It never edits the original and
   never overwrites a revision. Index: `llms.txt`.
@@ -11,8 +11,8 @@
   (faster-whisper 1.2.1 with PyAV pinned to 17.0.0 from PyPI — PyAV 19 breaks faster-whisper 1.2.1 — and about 3.1 GB of weights from Hugging Face, each weight file checked against
   a recorded SHA-256). Tests need pytest only. Licences: `THIRD_PARTY_NOTICES.md`.
 - **No network import outside the `ui` layer.** A test refuses a network module import in every shipped module
-  except those under `ltm/ui/` (`reference-impl/tests/test_layering.py:393` `test_no_network_imports`, and the
-  per-file check at `:324`); `verify/run_controls.py` K2 plants one in `store/` and shows it caught. The `ui` layer
+  except those under `ltm/ui/` (`reference-impl/tests/test_layering.py:400` `test_no_network_imports`, and the
+  per-file check at `:333`); `verify/run_controls.py` K2 plants one in `store/` and shows it caught. The `ui` layer
   is exempt and is not checked: `reference-impl/src/ltm/ui/serve.py:59` imports `http.server` for the local review
   page, which binds to 127.0.0.1 (`serve.py:78`) with a per-launch token. That the product makes no call that
   leaves the machine is the design rule; the test enforces only the import ban on the non-`ui` layers.
@@ -32,11 +32,13 @@
 - **Threat model:** the gates catch a careless change (a network import, a free-text response field, a face that
   bypasses the verbs), not an adversary. One user on one machine.
 - **What was run:** Windows 11, Python 3.12.7, pytest 9.1.1. `verify/controls_run.txt`: 6/6 controls; the shipped
-  suite 539 passed, 5 skipped, 12 modules not collected because they need records that are not shipped (measured
+  suite 571 passed, 5 skipped, 12 modules not collected because they need records that are not shipped (measured
   real recordings, the full build spec). One local run on 2026-12-10 reported 1 K1 failure without naming the
   test; later runs passed (unreproduced; K1 now prints failing test ids). The `out-of-memory` code and
   `ltm.ui.gpu_state` were exercised with injected readings only, never on a machine with low memory or a stopped
-  card. The speech engine was NOT run by the controls; the demo run in
+  card. `gpu-library-missing` was exercised on the real engine with the CUDA Toolkit taken off PATH, on one RTX
+  50-series laptop card; the PyPI package its message names was not downloaded (`docs/EVIDENCE.md`). The speech
+  engine was NOT run by the controls; the demo run in
   `docs/assets/demo/desk/` was decoded once on the author's machine (GPU).
 - **Network and side effects of the controls:** none on the network; they copy `reference-impl/` into a scratch
   folder you name (empty), point HOME, USERPROFILE and LTM_ROOT inside it, mutate and write there.
@@ -80,6 +82,7 @@ make it pass.
 | Run from source | set `PYTHONPATH=reference-impl/src`, then `python -m ltm agent which` (or `pip install -e reference-impl`) | no |
 | See the demo result | `python -m ltm --root docs/assets/demo/desk plan narration-6c80e41d` | no |
 | Build the speech runtime | `powershell -ExecutionPolicy Bypass -File setup-runtime.ps1` (~3.1 GB, PyPI + Hugging Face) | **yes**: it downloads |
+| Let an NVIDIA card be used (only if `decode` answers `gpu-library-missing`) | `python -m ltm.ui.gpu_state` and read `libraries.install`: two PowerShell lines for NVIDIA's cuBLAS library (about 550 MB, PyPI). Not bundled on purpose. Alternative: `decode --compute-type int8 --device cpu` | **yes**: it downloads and changes the speech runtime |
 | Choose where output goes | set `LTM_ROOT` (user environment) or pass `--root` | yes: their disk |
 | Teach your own agent | `python -m ltm agent register --target <claude\|codex\|droid\|agents-md> --dry-run`, then without `--dry-run` | **yes**: writes into a configuration file |
 | Put `ltm` on PATH | `pip install -e reference-impl` | yes |

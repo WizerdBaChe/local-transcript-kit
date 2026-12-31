@@ -17,7 +17,7 @@ local-transcript-kit/
 │   │   ├── engine/     與獨立直譯器裡的 faster-whisper 溝通 (sidecar, channel, contract)
 │   │   ├── detect/     偵測器：重複、解碼器異常、詞表音近字、字形切換 (script-switch)；門檻與評分
 │   │   ├── agentapi/   動詞 (verbs) 與回應型別 (schema；回應不得含自由文字)
-│   │   ├── ui/         命令列 (cli)、agent 面 (agent)、本機校讀頁 (serve)、顯示卡狀態唯讀查詢 (gpu_state，v1.2.0)
+│   │   ├── ui/         命令列 (cli)、agent 面 (agent)、本機校讀頁 (serve)、顯示卡狀態與缺少函式庫的唯讀查詢 (gpu_state)
 │   │   └── AGENTS.md   呼叫契約（`ltm agent guide` 印出的就是它）
 │   ├── tests/         原專案的測試；conftest.py 附公開版區塊 (E3)
 │   └── skill/SKILL.md 給 Claude Code 類 agent 的技能檔
@@ -42,7 +42,7 @@ flowchart TB
 ```
 
 兩個「面」（給人看的 CLI、給 agent 的 `--json`）呼叫同一個函式（`tests/test_agentapi_schema.py`）；
-`ui/agent` 這個命名空間不得 import store、engine 或偵測器（`tests/test_two_faces.py`），其他 `ui` 模組可以。產品本體只用標準函式庫；`ui` 以外的各層不得 import 網路模組（`tests/test_layering.py:393`、`:324`）。`ui` 層不受這項測試檢查：校讀頁用 `http.server`（`src/ltm/ui/serve.py:59`），只綁 127.0.0.1。
+`ui/agent` 這個命名空間不得 import store、engine 或偵測器（`tests/test_two_faces.py`），其他 `ui` 模組可以。產品本體只用標準函式庫；`ui` 以外的各層不得 import 網路模組（`tests/test_layering.py:400`、`:333`）。`ui` 層不受這項測試檢查：校讀頁用 `http.server`（`src/ltm/ui/serve.py:59`），只綁 127.0.0.1。
 faster-whisper 跑在 `runtime/asr-py` 這個獨立直譯器裡，產品透過子行程和它交換 JSON 行。
 
 ## README 流程圖對照
@@ -67,7 +67,7 @@ README 的流程圖由 `docs/assets/build_assets.py` 的 `FLOW` 表畫出；每�
 ## 環境
 
 - Windows 11、Python 3.12（實測 3.12.7）；不裝引擎的示範和驗收另在 Ubuntu 24.04、Python 3.12.3 跑過（[`verify/linux_cold_run.txt`](../verify/linux_cold_run.txt)，bash 寫法見 README）。產品本體不需要任何第三方套件；測試需要 pytest（`verify/requirements.txt` 固定 9.1.1）。
-- 轉寫需要：`setup-runtime.ps1` 建的 `reference-impl/runtime/`（faster-whisper 1.2.1＋PyAV 17.0.0、約 3.1 GB 模型；PyAV 19 起 faster-whisper 1.2.1 讀不了檔，所以固定版本）與 PATH 上的 `ffprobe`。
+- 轉寫需要：`setup-runtime.ps1` 建的 `reference-impl/runtime/`（faster-whisper 1.2.1＋PyAV 17.0.0、約 3.1 GB 模型；PyAV 19 起 faster-whisper 1.2.1 讀不了檔，所以固定版本）與 PATH 上的 `ffprobe`。用 NVIDIA 顯示卡時還需要 cuBLAS（CUDA Toolkit 12 附的，或 PyPI 的 `nvidia-cublas-cu12`）；安裝腳本刻意不裝，缺的時候 `decode` 會印出指令（v1.3.0）。
 - 環境變數：`LTM_ROOT`（輸出根目錄）、`LTM_SIDECAR_PYTHON`、`LTM_MODEL_DIR`（引擎位置，預設在 runtime/ 底下）。
 - 重產 README 圖：另外需要 playwright + chromium（`verify/requirements.txt` 裡註解掉的那行）。
 
@@ -113,7 +113,9 @@ README「限制」一節是摘要，這裡列全部：
 4. 跑 `setup-runtime.ps1`：先列出下載量與位置並等你確認；拒絕時不寫任何檔案。裝完用環境自己的直譯器跑 `verify\check_runtime_av.py`，要印 `PASS  PyAV 17.0.0`、exit 0（v1.1.2）。
 5. 用自己一段短錄音走 intake → decode → plan，輸出落在 `LTM_ROOT`（沒設則家目錄的 `TranscriptDesk`），原檔沒被改。
 6. `intake --from-url` 後，`--json` 回應只有 `came_from_count`，網址只出現在人看的輸出與 `_intake/<run>.json`。
-7. （v1.2.0）`python -m ltm.ui.gpu_state` 在你的機器上印出 JSON 且不寫任何檔、不重啟任何裝置；非 Windows 或讀不到時是 `determined: false`，不是「顯卡正常」。這一項與下面 B 的 4、5 都只有注入讀數的單元測試驗過，**從沒有在記憶體偏低或顯卡被停用的機器上真的跑過**。
+7. （v1.2.0）`python -m ltm.ui.gpu_state` 在你的機器上印出 JSON 且不寫任何檔、不重啟任何裝置；非 Windows 或讀不到時是 `determined: false`，不是「顯卡正常」。這裡說的停用卡判讀與下面 B 的 4、5 都只有注入讀數的單元測試驗過，**從沒有在記憶體偏低或顯卡被停用的機器上真的跑過**。
+
+8. （v1.3.0）有 NVIDIA 顯示卡、沒裝 CUDA Toolkit 的電腦上 `decode`：應回 `engine-failed` / `gpu-library-missing`，說出缺的檔名並印出兩行 PowerShell；照著跑完再 `decode` 一次要成功。前半在作者的 RTX 50 系列筆電上把 CUDA 拿掉後驗過，複製那一行用 CUDA Toolkit 12.8 的同名檔案驗過；**`pip install` 那一行沒有真的跑過**。
 
 ### B 體驗
 
@@ -122,6 +124,8 @@ README「限制」一節是摘要，這裡列全部：
 3. 有 mfp 時，從貼文網址走配方是否順；沒有 mfp 時，文件是否清楚表示那是選用的。
 4. （v1.2.0，有條件才能做）在記憶體偏低的機器上 `decode`：應回 `engine-failed` / `out-of-memory`，命令列說要關掉什麼並印出現在剩多少，校讀頁有自己的句子；量不到時應維持 `crashed`。
 5. （v1.2.0，有條件才能做）NVIDIA 顯卡被 Windows 停用（裝置管理員代碼 43）時 `decode`：命令列應先印出重新啟動指令再問要不要改用處理器，且從不自己執行該指令。
+
+6. （v1.3.0）一份中文錄音被整份寫成英文時，命令列與校讀頁的「可能整份是翻譯」那句話看不看得懂、會不會先去聽一段。
 
 ## 重產 README 圖
 

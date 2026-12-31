@@ -1,10 +1,10 @@
-# BUILD-SPEC — local-transcript-kit v1.2.0
+# BUILD-SPEC — local-transcript-kit v1.3.0
 
 Machine-read. The human overview is `../README.md`; the builder guide is `DEVELOPER.md`.
 
 ## 1. What this pack is
 
-A share pack of `ltm` (origin project `local-transcript-maker`, commit `04d8513`; v1.1.1/v1.1.2 were cut at `bf469ec`, v1.1.0 at `e473403`, v1.0.0 at `0e3728c`), a standard-library Python
+A share pack of `ltm` (origin project `local-transcript-maker`, commit `8c09402`; v1.2.0 was cut at `04d8513`, v1.1.1/v1.1.2 were cut at `bf469ec`, v1.1.0 at `e473403`, v1.0.0 at `0e3728c`), a standard-library Python
 CLI plus local review page that transcribes a recording with faster-whisper in a separate interpreter and marks
 the transcript spans that should not be trusted. The pack adds acceptance controls, an engine setup script, the
 optional media-fetch-read-kit recipe, and README pictures rebuilt from a real run.
@@ -40,6 +40,13 @@ optional media-fetch-read-kit recipe, and README pictures rebuilt from a real ru
   `MemoryError`, or measured free memory where the model loads is below the weights file; unreadable stays `crashed`),
   listed in `reference-impl/src/ltm/engine/contract.py` and answered by `reference-impl/src/ltm/AGENTS.md`'s error table.
   `python -m ltm.ui.gpu_state` is a read-only JSON reading of whether Windows stopped the NVIDIA card (code 43).
+- v1.3.0 adds `gpu-library-missing`: the model went to the GPU, the exception is a `RuntimeError`, and the cuBLAS file
+  named inside the installed `ctranslate2.dll` is not found when Windows is asked to load it right after the failure.
+  It is decided before `out-of-memory`. A file that is there and refused, or any platform but Windows, stays undetermined.
+  `gpu_state` reports it under `libraries` (`determined`, `missing`, `install`); `--steps` prints the same in words.
+- v1.3.0: `health["maybe_translated"]` (decode) and `counts["maybe_translated"]` (show) are 1.0 when more than half of
+  the 30-second slots are written in one of zh/en while the other is heard. A run's `duration` is the longer of
+  `ffprobe`'s and the decoded samples'.
 
 ## 4. Output contract
 
@@ -69,7 +76,8 @@ review-when: mfp changes `schemaVersion` of its probe or fetch output.
 `metadata_errors` to `av.open`, which PyAV 19 removed; its `av` requirement has no upper bound); files
 `config.json model.bin preprocessor_config.json tokenizer.json vocabulary.json` of Hugging Face
 `Systran/faster-whisper-large-v3` checked against SHA-256 values in the script (taken from the author's working
-copy). Asks before downloading unless `-Yes`. Writes nothing outside `reference-impl/runtime/`.
+copy). Asks before downloading unless `-Yes`. Writes nothing outside `reference-impl/runtime/`. It does not install NVIDIA's
+cuBLAS library and says so at the end (v1.3.0): the right build depends on the card, and `decode` prints the step.
 
 ## 7. Acceptance controls (`verify/run_controls.py`)
 
@@ -102,6 +110,7 @@ from `docs/assets/capture_demo_desk.py` on the author's machine (paths to the re
 | E2 | `CLAUDE.md` | the author's machine-specific `LTM_ROOT` value → "a data drive" |
 | E3 | `conftest.py` | appended kit block: modules whose records are not shipped are left out of collection (`collect_ignore`), one test is skipped, and the run names them; inert when the records exist. From v1.1.0 it also lists `tests/test_script_switch.py` (it reads the frozen decodes) |
 | E4 | `tests/test_gpu_state.py` | the author's laptop hardware fingerprint (PCI subsystem id and per-device instance parts) → invented values of the same shape; the vendor and device ids the parser reads are unchanged (v1.2.0) |
+| E5 | `skill/SKILL.md` | the author's checkout path in the "not on PATH" note → the kit's `reference-impl/src` (v1.3.0) |
 | R1 | design prose (all files) | the author's workspace path prefix → `<WORKSPACE>/`; `~/.claude/` → `<CLAUDE_HOME>/` |
 
 Kept as at the origin, on purpose: `reference-impl/pyproject.toml` version `0.1.0.dev0` (the pack's version is the
