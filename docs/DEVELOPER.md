@@ -115,7 +115,7 @@ README「限制」一節是摘要，這裡列全部：
 6. `intake --from-url` 後，`--json` 回應只有 `came_from_count`，網址只出現在人看的輸出與 `_intake/<run>.json`。
 7. （v1.2.0）`python -m ltm.ui.gpu_state` 在你的機器上印出 JSON 且不寫任何檔、不重啟任何裝置；非 Windows 或讀不到時是 `determined: false`，不是「顯卡正常」。這裡說的停用卡判讀與下面 B 的 4、5 都只有注入讀數的單元測試驗過，**從沒有在記憶體偏低或顯卡被停用的機器上真的跑過**。
 
-8. （v1.3.0）有 NVIDIA 顯示卡、沒裝 CUDA Toolkit 的電腦上 `decode`：應回 `engine-failed` / `gpu-library-missing`，說出缺的檔名並印出兩行 PowerShell；照著跑完再 `decode` 一次要成功。前半在作者的 RTX 50 系列筆電上把 CUDA 拿掉後驗過，複製那一行用 CUDA Toolkit 12.8 的同名檔案驗過；**`pip install` 那一行沒有真的跑過**。
+8. （v1.3.0）有 NVIDIA 顯示卡、沒裝 CUDA Toolkit 的電腦上 `decode`：應回 `engine-failed` / `gpu-library-missing`，說出缺的檔名並印出兩行 PowerShell；照著跑完再 `decode` 一次要成功。作者在一張 RTX 50 系列筆電顯示卡上從全新安裝跑完整段（[`verify/cublas_install_run.txt`](../verify/cublas_install_run.txt)）；別張卡沒有測過。
 
 ### B 體驗
 

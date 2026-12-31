@@ -123,7 +123,7 @@ python -m ltm.ui.serve                      # 校讀頁
 
 輸出放在環境變數 `LTM_ROOT` 指的資料夾；沒設就是家目錄底下的 `TranscriptDesk`。另外需要 `ffprobe`（ffmpeg 的一部分）在 PATH 上。沒有 GPU 時，它會先問你要不要改用處理器跑。
 
-**有 NVIDIA 顯示卡的話**，還需要 NVIDIA 的 cuBLAS 函式庫（裝過 CUDA Toolkit 12 就有）。這個 repo 刻意不附，因為該用哪一版要看你的顯示卡。沒裝也不用先查：第一次 `decode` 會停下來說缺哪個檔，並印出兩行安裝指令。想先確認就跑 `python -m ltm.ui.gpu_state --steps`。這是用 ctranslate2 4.7.1 測的，新裝的版本可能較新；萬一你看到的是 `crashed`，log 裡又寫著 `cublas64_12.dll is not found`，一樣跑上面那行，或在 `decode` 後面加 `--compute-type int8 --device cpu` 改用處理器。
+**有 NVIDIA 顯示卡的話**，還需要 NVIDIA 的 cuBLAS 函式庫（裝過 CUDA Toolkit 12 就有）。這個 repo 刻意不附，因為該用哪一版要看你的顯示卡。沒裝也不用先查：第一次 `decode` 會停下來說缺哪個檔，並印出兩行安裝指令。想先確認就跑 `python -m ltm.ui.gpu_state --steps`。不想裝就在 `decode` 後面加 `--compute-type int8 --device cpu` 改用處理器。
 
 ### 從貼文網址開始（選用）
 
@@ -159,11 +159,11 @@ flowchart LR
 
 ## 這版有什麼（v1.3.0）
 
-- **修正：沒裝 CUDA Toolkit 的電腦，第一次轉寫就當掉，而且說不出缺什麼**（一位使用者實際安裝時回報）。錯誤原本是 `crashed`，要翻 log 才看得到 `cublas64_12.dll is not found`；顯示卡記憶體較小時還會誤報成 `out-of-memory`，叫你關程式，關了也沒用。現在有自己的代碼 `gpu-library-missing`：說出缺哪個檔，並印出兩行 PowerShell（從 PyPI 裝 `nvidia-cublas-cu12`，約 550 MB，再把檔案複製到引擎的資料夾）。它只印、不代為安裝。`python -m ltm.ui.gpu_state --steps` 隨時可以再問一次。
+- **修正：沒裝 CUDA Toolkit 的電腦，第一次轉寫就當掉，而且說不出缺什麼**（一位使用者實際安裝時回報）。錯誤原本是 `crashed`，要翻 log 才看得到 `cublas64_12.dll is not found`；顯示卡記憶體較小時還會誤報成 `out-of-memory`，叫你關程式，關了也沒用。現在有自己的代碼 `gpu-library-missing`：說出缺哪個檔，並印出兩行 PowerShell（從 PyPI 裝 `nvidia-cublas-cu12`，約 630 MB，再把檔案複製到引擎的資料夾）。它只印、不代為安裝。`python -m ltm.ui.gpu_state --steps` 隨時可以再問一次。
 - **新增：整份稿子可能是翻譯時會先說**。引擎有時會把中文錄音整份寫成英文。現在聽到的語言和寫出來的語言有一半以上對不起來時，命令列和校讀頁都會用白話提醒你先聽一段；agent 讀 `maybe_translated`。沒有提醒不代表一定沒問題：只比對中文和英文。
 - **修正：有些 MP4／m4a 會整份被拒絕**。檔案標示的長度比實際的聲音短時（例如分段下載後接起來的影片），v1.2.0 解完碼才報錯、什麼都不留。現在以實際解出來的長度為準；反過來，解出來的比標示的短，照樣會擋。
 - **修正：`TEMP` 是短檔名（像 `LONGNA~1` 這種寫法）時，驗收的 K1 會有 5 項失敗**。程式沒有錯，是測試拿兩種寫法的同一個資料夾去比。
-- 驗收 6 項全過，隨包測試 571 項通過（v1.2.0 是 539）。cuBLAS 這一項在一張 RTX 50 系列筆電顯示卡上，把 CUDA 拿掉後用真的引擎重現並修好；PyPI 那個套件只核對了檔案清單，沒有真的下載來裝。
+- 驗收 6 項全過，隨包測試 571 項通過（v1.2.0 是 539）。cuBLAS 這一項在一張 RTX 50 系列筆電顯示卡上從頭實測過：全新安裝、把 CUDA 拿掉、照它印的兩行安裝，之後顯示卡和處理器都轉得出來（[`verify/cublas_install_run.txt`](verify/cublas_install_run.txt)）。只測過這一張卡。
 - 還沒解決（來源專案也還開著）：`--json` 的拒絕回應仍只有 `code` 和 `subject`；命令列 `engine-failed` 的句子仍沒有寫出 stderr 檔案在哪。完整清單見 [`CHANGELOG.md`](CHANGELOG.md)。
 
 ### v1.2.0 帶進來的

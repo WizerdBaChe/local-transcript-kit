@@ -11,7 +11,7 @@
 | The unreproduced v1.2.0 failure | One local `verify/run_controls.py` run on 2026-12-10 reported 1 failure in K1 and did not name the test (its output was not kept, and K1 now prints failing node ids); later runs of the same suite passed with 0 failed: two direct pytest runs under the controls' environment and one more `run_controls.py` run (none of these three outputs is stored in `verify/`), and the fresh-clone runs A and B of 2026-12-10 (`verify/fresh_clone_run.txt` at tag v1.2.0). It is recorded as an unreproduced single failure | `verify/fresh_clone_run.txt` at tag v1.2.0 |
 | v1.3.0 `gpu-library-missing`, real engine (origin run 2026-12-31, RTX 50-series laptop card with 8 GB, faster-whisper 1.2.1, ctranslate2 4.7.1, large-v3 float16, 4 s of tone, CUDA Toolkit taken off PATH) | the previous code reported `out-of-memory` (2,992,635,904 bytes free against 3,087,284,237 of weights, because the model was already in the card); this code reports `gpu-library-missing` and names `cublas64_12.dll` | origin run, not shipped; `reference-impl/tests/test_gpu_library.py` repeats it with a stand-in engine package |
 | The printed copy line, then a decode, same setting | after the line put `cublas64_12.dll` and `cublasLt64_12.dll` (from CUDA Toolkit 12.8) beside ctranslate2, a GPU decode and a processor decode both finished; no cuDNN file was on PATH | origin run, not shipped |
-| The printed `pip install nvidia-cublas-cu12` line | **not run.** Only the file list of the newest Windows wheel was read (12.9.2.10, 553,162,896 bytes): `nvidia/cublas/bin/` holds `cublas64_12.dll`, `cublasLt64_12.dll`, `nvblas64_12.dll`, where the copy line reads | PyPI, 2026-12-31 |
+| The whole path on a fresh install (`setup-runtime.ps1`, ctranslate2 4.9.5, CUDA off PATH, the two printed lines run as printed) | before: `gpu-library-missing`, exit 2; the lines installed nvidia-cublas-cu12 12.9.2.10 (553 MB, plus 76 MB of nvrtc) and copied two files; after: a decode on the card and one on the processor, both exit 0 with the spoken sentences | `verify/cublas_install_run.txt` |
 | K1 with `TEMP` spelled as an 8.3 short name | see run C: 0 failed (v1.2.0 failed 5 tests of `tests/test_ui_launch.py` there, reported by a user and reproduced at the origin) | `verify/fresh_clone_run.txt` |
 | Same suite at the origin (commit `bf469ec`), with every record present | 822 passed | origin run 2026-12-04 before the v1.1.1 cut (not re-runnable here). At `8c09402`: 906 passed, 2026-12-31 |
 | v1.2.0 `out-of-memory` and the graphics-card reading: unit tests only | the classifier, the CLI sentence, the page sentence and the agent code are exercised with injected readings; no run here was on a machine with low memory or a stopped card (the code was written from one such incident at the origin, 2026-12-09) | `reference-impl/tests/test_out_of_memory.py`, `reference-impl/tests/test_gpu_state.py` |
@@ -62,11 +62,11 @@ costs) are cited by the shipped `reference-impl/README.md` and code comments; th
   or 价 (also Traditional characters) can still be flagged.
 - Detector calibration on a public machine: the tests that hold it need the author's measured recordings.
 - Any platform but Windows 11; any Python but 3.12.
-- That the printed `pip install` line works on your card: it was not run here, and cuBLAS on other cards, or whether
-  another card also needs cuDNN, was not tested (one report installed both; not verified here).
-- That `gpu-library-missing` appears with every ctranslate2: `setup-runtime.ps1` does not pin it, and a fresh install
-  gets a newer one (4.9.2 on 2026-12-06) than the 4.7.1 this was run with. If a build fails differently the code stays
-  `crashed`; `python -m ltm.ui.gpu_state --steps` still asks for the file by itself.
+- That the printed install step works on every card: it was run on one RTX 50-series laptop card. Whether another card
+  also needs cuDNN was not tested (one report installed both; not verified here).
+- That `gpu-library-missing` appears with every ctranslate2: `setup-runtime.ps1` does not pin it. It was run with 4.7.1
+  and 4.9.5. If a later build fails differently the code stays `crashed`; `python -m ltm.ui.gpu_state --steps` still
+  asks for the file by itself.
 - That a transcript without the translation warning is not a translation: only Chinese and English are compared, and
   the warning needs the language-slot pass.
 - Bit-reproducible decodes (GPU float16 is not).

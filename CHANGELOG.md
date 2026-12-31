@@ -12,7 +12,7 @@ files (was 101).
   names. The CLI names the file and prints two PowerShell lines (`pip install nvidia-cublas-cu12`, then a copy into
   the ctranslate2 folder); the review page and `reference-impl/src/ltm/AGENTS.md` have their own entry. The library is
   not bundled and nothing is installed for you: the right build depends on the card. Reported by a user from a real
-  install. The pip line itself was not run (`docs/EVIDENCE.md`).
+  install. Run end to end on a fresh install, one card (`verify/cublas_install_run.txt`).
 - New: `python -m ltm.ui.gpu_state` reports the library under `libraries`, and `--steps` prints the advice in words.
   Its JSON is now ASCII, so a non-ASCII path survives a pipe on any code page.
 - New: `health["maybe_translated"]` on `decode` and `counts["maybe_translated"]` on `show`: 1.0 when more than half of

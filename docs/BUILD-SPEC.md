@@ -22,6 +22,7 @@ optional media-fetch-read-kit recipe, and README pictures rebuilt from a real ru
 | `verify/run_controls.py`, `verify/controls_run.txt` | acceptance controls and their recorded run | pack |
 | `verify/recipe_mfp_to_ltm.py`, `verify/fixtures/` | the section 5 recipe as a program, invented mfp outputs | pack |
 | `verify/fresh_clone_run.txt` | the controls in a fresh clone under an empty home | pack |
+| `verify/cublas_install_run.txt` | the missing-cuBLAS case on a fresh install: the failure, the printed lines run as printed, two decodes after (v1.3.0) | pack |
 | `verify/linux_cold_run.txt` | the no-engine demo and the controls on Ubuntu 24.04, recorded at v1.2.0 | pack |
 | `verify/check_runtime_av.py`, `verify/av_pin_run.txt` | checks that a speech runtime's PyAV accepts faster-whisper 1.2.1's `av.open` call (run with the runtime's interpreter), and its two-sided record (v1.1.2) | pack |
 | `verify/unshipped_paths.txt` | origin paths cited by shipped text and not shipped, with a reason class | pack |

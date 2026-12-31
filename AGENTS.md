@@ -38,8 +38,8 @@
   real recordings, the full build spec). One local run on 2026-12-10 reported 1 K1 failure without naming the
   test; later runs passed (unreproduced; K1 now prints failing test ids). The `out-of-memory` code and
   `ltm.ui.gpu_state` were exercised with injected readings only, never on a machine with low memory or a stopped
-  card. `gpu-library-missing` was exercised on the real engine with the CUDA Toolkit taken off PATH, on one RTX
-  50-series laptop card; the PyPI package its message names was not downloaded (`docs/EVIDENCE.md`). The speech
+  card. `gpu-library-missing` was run end to end on a fresh install with the CUDA Toolkit taken off PATH, on one
+  RTX 50-series laptop card (`verify/cublas_install_run.txt`). The speech
   engine was NOT run by the controls; the demo run in
   `docs/assets/demo/desk/` was decoded once on the author's machine (GPU).
 - **Network and side effects of the controls:** none on the network; they copy `reference-impl/` into a scratch
@@ -84,7 +84,7 @@ make it pass.
 | Run from source | set `PYTHONPATH=reference-impl/src`, then `python -m ltm agent which` (or `pip install -e reference-impl`) | no |
 | See the demo result | `python -m ltm --root docs/assets/demo/desk plan narration-6c80e41d` | no |
 | Build the speech runtime | `powershell -ExecutionPolicy Bypass -File setup-runtime.ps1` (~3.1 GB, PyPI + Hugging Face) | **yes**: it downloads |
-| Let an NVIDIA card be used (only if `decode` answers `gpu-library-missing`) | `python -m ltm.ui.gpu_state` and read `libraries.install`: two PowerShell lines for NVIDIA's cuBLAS library (about 550 MB, PyPI). Not bundled on purpose. Alternative: `decode --compute-type int8 --device cpu` | **yes**: it downloads and changes the speech runtime |
+| Let an NVIDIA card be used (only if `decode` answers `gpu-library-missing`) | `python -m ltm.ui.gpu_state` and read `libraries.install`: two PowerShell lines for NVIDIA's cuBLAS library (about 630 MB, PyPI). Not bundled on purpose. Alternative: `decode --compute-type int8 --device cpu` | **yes**: it downloads and changes the speech runtime |
 | Choose where output goes | set `LTM_ROOT` (user environment) or pass `--root` | yes: their disk |
 | Teach your own agent | `python -m ltm agent register --target <claude\|codex\|droid\|agents-md> --dry-run`, then without `--dry-run` | **yes**: writes into a configuration file |
 | Put `ltm` on PATH | `pip install -e reference-impl` | yes |
